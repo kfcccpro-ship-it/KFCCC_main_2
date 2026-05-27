@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<!-- ★ 모바일 핵심 메타 태그 ★ -->
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#060E24">
+<title>새마을금고법 강의</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* ══════ CSS 변수 ══════ */
+:root{
+  --bl:#0052FF;--bl2:#00A3FF;--bld:#003ECC;--blbg:#E7F0FF;
+  --g90:#07111F;--g70:#172033;--g40:#66758F;--g10:#F3F7FF;--br:#D7E4F7;
+  --rd:#E11900;--rdbg:#FFF1F0;--gn:#00A878;--gnbg:#E7FBF4;
+  --or:#F06400;--orbg:#FFF4E6;--pu:#7C3AED;--pubg:#F5F3FF;
+  /* 안전 영역 (노치/홈 인디케이터) */
+  --safe-t:env(safe-area-inset-top,0px);
+  --safe-b:env(safe-area-inset-bottom,0px);
+  --safe-l:env(safe-area-inset-left,0px);
+  --safe-r:env(safe-area-inset-right,0px);
+  /* 네비 높이 */
+  --nav-h:56px;
+}
+
+/* ══════ 기본 리셋 ══════ */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{height:100%;overflow:hidden;touch-action:manipulation}
+body{
+  width:100%;height:100%;overflow:hidden;
+  background:#060E24;
+  font-family:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  -webkit-font-smoothing:antialiased;word-break:keep-all;
+  /* 텍스트 크기 자동 조정 방지 */
+  -webkit-text-size-adjust:100%;text-size-adjust:100%;
+}
+
+/* ══════ 덱 & 슬라이드 ══════ */
+#deck{
+  position:fixed;
+  /* 안전 영역 + 하단 네비 공간 확보 */
+  top:var(--safe-t);
+  left:var(--safe-l);
+  right:var(--safe-r);
+  bottom:calc(var(--nav-h) + var(--safe-b));
+  display:flex;align-items:center;justify-content:center;
+  overflow:hidden;
+}
+.slide{
+  display:none;position:absolute;inset:0;
+  align-items:center;justify-content:center;
+  background:#060E24;
+}
+.slide.active{display:flex}
+
+/* ══════ 16:9 캔버스 — 모든 화면 대응 ══════ */
+.canvas{
+  position:relative;
+  /* 가로/세로 모두 뷰포트에 맞게 자동 조정 */
+  width:min(100%,calc((100vh - var(--nav-h) - var(--safe-t) - var(--safe-b)) / 9 * 16));
+  height:min(calc(100vh - var(--nav-h) - var(--safe-t) - var(--safe-b)),calc(100% / 16 * 9));
+  aspect-ratio:16/9;
+  overflow:hidden;
+  background:
+    radial-gradient(circle at var(--sx,82%) var(--sy,14%),rgba(0,82,255,.14),transparent 26%),
+    linear-gradient(180deg,#fff 0%,#F7FAFF 100%);
+  box-shadow:0 8px 40px rgba(0,0,0,.5);
+  border-radius:2px;
+}
+.stage{
+  position:absolute;inset:0;
+  /* 모바일: 패딩 줄임 */
+  padding:clamp(8px,2.2vh,28px) clamp(10px,3vw,42px) clamp(8px,2vh,24px);
+  z-index:2;overflow:hidden;
+}
+
+/* ══════ 슬라이드 전환 ══════ */
+@keyframes sIn{from{opacity:0;transform:translate3d(40px,0,0) scale(.97)}to{opacity:1;transform:none}}
+@keyframes sOut{from{opacity:1;transform:none}to{opacity:0;transform:translate3d(-32px,0,0) scale(.97)}}
+.slide.active .canvas{animation:sIn .42s cubic-bezier(.22,1,.36,1) both}
+
+/* ══════ 단계별 등장 ══════ */
+[data-step]{
+  opacity:0;transform:translateY(14px) scale(.98);filter:blur(3px);
+  transition:opacity .38s cubic-bezier(.22,1,.36,1),transform .38s cubic-bezier(.22,1,.36,1),filter .38s;
+}
+[data-step].shown{opacity:1;transform:none;filter:blur(0)}
+
+/* ══════ 파도 텍스트 ══════ */
+.w{display:inline-block;opacity:0;transform:translateY(.35em) rotate(-3deg)}
+.slide.active .w{animation:wIn .65s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--i)*18ms)}
+@keyframes wIn{0%{opacity:0;transform:translateY(.38em) rotate(-4deg)}60%{opacity:1;transform:translateY(-.08em) rotate(2deg)}100%{opacity:1;transform:none}}
+
+/* 글리치 */
+@keyframes glitch{0%,92%,100%{clip-path:none;transform:none}93%{clip-path:inset(10% 0 76% 0);transform:translate(-2px,0)}95%{clip-path:inset(56% 0 22% 0);transform:translate(2px,0);color:#FF006E}96%{clip-path:none;transform:none;color:inherit}}
+.glitch{animation:glitch 7s ease-in-out infinite}
+
+/* 그라디언트 텍스트 */
+@keyframes gradShift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+.grad{background:linear-gradient(270deg,#0052FF,#00A3FF,#7C3AED,#F472B6,#0052FF);background-size:400% 400%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:gradShift 5s ease infinite}
+
+/* 리플 */
+.ripple{position:absolute;border-radius:50%;background:rgba(0,82,255,.18);transform:scale(0);animation:rip .55s linear;pointer-events:none}
+@keyframes rip{to{transform:scale(4);opacity:0}}
+
+/* 컨페티 */
+.cf{position:fixed;z-index:9999;pointer-events:none;animation:cfFall 1.1s ease-out forwards}
+@keyframes cfFall{0%{transform:translate3d(0,0,0) rotate(0);opacity:1}100%{transform:translate3d(var(--dx),var(--dy),0) rotate(720deg);opacity:0}}
+
+/* 플로팅 배경 */
+.float{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.float span{position:absolute;border-radius:34%;background:linear-gradient(135deg,rgba(0,82,255,.1),rgba(0,163,255,.04));animation:floatObj 9s ease-in-out infinite}
+.float span:nth-child(1){width:80px;height:80px;right:7%;top:14%;animation-delay:0s}
+.float span:nth-child(2){width:56px;height:56px;right:12%;bottom:13%;animation-delay:1.8s}
+.float span:nth-child(3){width:40px;height:40px;left:3%;bottom:10%;animation-delay:3s}
+@keyframes floatObj{0%,100%{transform:translate3d(0,0,0) rotate(0)}50%{transform:translate3d(10px,-15px,0) rotate(10deg)}}
+
+/* ══════ 타이포그래피 — 반응형 ══════ */
+.slide-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:.4%;flex-shrink:0;gap:8px}
+.badge{
+  display:inline-flex;background:linear-gradient(135deg,var(--bl),var(--bl2));
+  color:#fff;font-size:clamp(11px,1.4vw,20px);font-weight:900;
+  padding:clamp(4px,0.6vh,7px) clamp(8px,1.2vw,14px);border-radius:10px;
+  box-shadow:0 4px 14px rgba(0,82,255,.25);white-space:nowrap;flex-shrink:0;
+  max-width:70%;overflow:hidden;text-overflow:ellipsis;
+}
+.badge.or{background:linear-gradient(135deg,var(--or),#FFA940)}
+.badge.rd{background:linear-gradient(135deg,var(--rd),#FF4D4D)}
+.badge.gn{background:linear-gradient(135deg,var(--gn),#20D9A0)}
+.badge.pu{background:linear-gradient(135deg,var(--pu),#A78BFA)}
+.sidx{font-size:clamp(11px,1.1vw,18px);color:var(--g40);font-weight:900;flex-shrink:0}
+
+.stitle{
+  font-size:clamp(22px,4.5vw,72px);line-height:1.04;letter-spacing:-.06em;
+  margin-bottom:.45%;color:var(--g90);font-weight:900;flex-shrink:0;
+}
+.sc{font-size:clamp(12px,1.8vw,28px);line-height:1.3;color:var(--g70);font-weight:700}
+.sc p{margin:.22em 0}.sc ul{margin:.1em 0 .28em .9em}.sc li{margin:.12em 0}
+.sc h2{font-size:clamp(16px,2.4vw,40px);line-height:1.06;letter-spacing:-.04em;margin:.24em 0 .1em;color:var(--g90)}
+
+/* 서브헤드 */
+.sh{
+  font-size:clamp(12px,1.85vw,30px);line-height:1.14;
+  padding:clamp(5px,0.8vh,10px) clamp(8px,1.2vw,16px);
+  margin:.22em 0 .12em;border-radius:10px;border-left:clamp(5px,0.6vw,10px) solid var(--g40);
+  background:#EDF5FF;font-weight:900;box-shadow:0 4px 16px rgba(0,82,255,.06);
+}
+.sh.law{border-left-color:var(--bl);background:var(--blbg);color:var(--bld)}
+.sh.cas{border-left-color:var(--rd);background:var(--rdbg);color:var(--rd)}
+.sh.chk{border-left-color:var(--gn);background:var(--gnbg);color:#007A58}
+.sh.or{border-left-color:var(--or);background:var(--orbg);color:var(--or)}
+
+/* 테이블 */
+.tc{margin:.14em 0 .22em;border-radius:10px;border:2px solid var(--br);overflow:hidden;box-shadow:0 6px 20px rgba(0,82,255,.08);background:#fff}
+table{width:100%;border-collapse:collapse}
+th{background:#07111F;color:#fff;font-size:clamp(10px,1.2vw,20px);padding:clamp(5px,0.7vh,9px) clamp(6px,0.9vw,12px);text-align:left}
+td{font-size:clamp(10px,1.18vw,19px);padding:clamp(5px,0.7vh,9px) clamp(6px,0.9vw,12px);color:var(--g70);font-weight:700;border-top:1px solid var(--br)}
+tr:nth-child(even) td{background:var(--g10)}
+
+/* ══════ 섹션 인트로 ══════ */
+.section .canvas{background:radial-gradient(circle at 20% 50%,rgba(0,82,255,.44),transparent 36%),radial-gradient(circle at 78% 22%,rgba(0,163,255,.32),transparent 32%),linear-gradient(140deg,#05112C 0%,#082B76 50%,#0052FF 100%)}
+.section .stage{display:flex;align-items:center;justify-content:flex-start}
+.sec-inner{max-width:85%;position:relative;z-index:2}
+.ckicker{display:inline-flex;background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.28);color:#DDEBFF;font-size:clamp(13px,1.5vw,26px);font-weight:900;padding:clamp(5px,0.7vh,9px) clamp(12px,1.6vw,20px);border-radius:999px;margin-bottom:1.2vh}
+.ctitle{font-size:clamp(28px,5.8vw,96px);line-height:.97;letter-spacing:-.08em;color:#fff;font-weight:900}
+.csub{font-size:clamp(14px,2vw,36px);color:rgba(255,255,255,.78);font-weight:800;margin-top:1.2vh}
+
+/* ══════ 커버 ══════ */
+.cover .canvas{background:radial-gradient(circle at 78% 18%,rgba(255,255,255,.2),transparent 24%),radial-gradient(circle at 16% 72%,rgba(0,163,255,.26),transparent 34%),linear-gradient(140deg,#04112E 0%,#071D5C 46%,#0052FF 100%)}
+.cover .stage{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:clamp(8px,3vh,40px) clamp(12px,4vw,48px);color:#fff}
+.cv-badge{display:inline-flex;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.28);padding:clamp(5px,0.7vh,9px) clamp(10px,1.4vw,20px);border-radius:999px;font-size:clamp(12px,1.5vw,26px);font-weight:900;margin-bottom:1.5vh;color:#DDEBFF}
+.cv-title{font-size:clamp(28px,6vw,110px);line-height:.97;letter-spacing:-.08em;font-weight:900;color:#fff;margin-bottom:1.2vh}
+.cv-sub{font-size:clamp(13px,1.9vw,36px);font-weight:800;color:rgba(255,255,255,.78);margin-bottom:1.8vh}
+.cv-stats{display:flex;gap:clamp(10px,2vw,32px);align-items:center}
+.cv-stat .n{font-size:clamp(22px,3.8vw,66px);font-weight:900;color:#fff;line-height:1}
+.cv-stat .l{font-size:clamp(10px,1.1vw,20px);color:rgba(255,255,255,.42);margin-top:2px}
+.cv-div{width:1px;height:36px;background:rgba(255,255,255,.15)}
+.cv-date{font-size:clamp(9px,0.95vw,17px);color:rgba(255,255,255,.26);margin-top:1.2vh}
+
+/* ══════ 카드 그리드 ══════ */
+.grid{display:grid;gap:clamp(4px,0.7vw,10px);align-content:start}
+.g2{grid-template-columns:1fr 1fr}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.g5{grid-template-columns:repeat(5,1fr)}
+.g8{grid-template-columns:repeat(4,1fr)}
+.g10{grid-template-columns:repeat(5,1fr)}
+
+.nc{
+  background:#fff;border-radius:clamp(8px,1vw,14px);
+  padding:clamp(6px,1.2vw,16px) clamp(6px,1vw,14px);
+  border:1.5px solid var(--br);box-shadow:0 4px 16px rgba(0,82,255,.07);
+  display:flex;flex-direction:column;gap:clamp(3px,0.4vw,6px);
+  text-align:center;transition:transform .2s,box-shadow .2s;
+  cursor:default;position:relative;overflow:hidden;
+  /* 모바일 터치 */
+  -webkit-user-select:none;user-select:none;
+}
+.ni{font-size:clamp(14px,2vw,36px)}
+.nt_{font-size:clamp(11px,1.5vw,24px);font-weight:900;color:var(--g90);line-height:1.18}
+.nd{font-size:clamp(9px,1.05vw,18px);color:var(--g40);line-height:1.35;flex:1}
+.num-big{font-size:clamp(24px,4vw,70px);font-weight:900;color:var(--bl);line-height:1}
+
+/* ══════ 비교 ══════ */
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:clamp(4px,0.8vw,12px)}
+.cc{background:#fff;border-radius:clamp(8px,1vw,14px);padding:clamp(6px,1.2vw,16px) clamp(8px,1.2vw,16px);border:1.5px solid var(--br);display:flex;flex-direction:column;gap:clamp(4px,0.6vw,9px);box-shadow:0 4px 16px rgba(0,82,255,.07)}
+.ch{font-size:clamp(12px,1.7vw,26px);font-weight:900;margin-bottom:.2em}
+.ci{display:flex;align-items:flex-start;gap:.45em;font-size:clamp(10px,1.3vw,21px);color:var(--g70);line-height:1.38}
+.cd{width:6px;height:6px;min-width:6px;border-radius:50%;background:var(--g40);margin-top:.45em}
+
+/* ══════ 플로우 ══════ */
+.flow{display:flex;align-items:stretch;gap:0}
+.fs{flex:1;background:#fff;border-radius:clamp(8px,1vw,14px);border:1.5px solid var(--br);padding:clamp(5px,1vw,14px) clamp(4px,0.8vw,12px);text-align:center;display:flex;flex-direction:column;align-items:center;gap:clamp(3px,0.4vw,7px);box-shadow:0 4px 16px rgba(0,82,255,.07)}
+.fn{width:clamp(26px,3.2vw,50px);height:clamp(26px,3.2vw,50px);border-radius:50%;background:linear-gradient(135deg,var(--bl),var(--bl2));color:#fff;font-size:clamp(12px,1.6vw,26px);font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,82,255,.28)}
+.ft_{font-size:clamp(11px,1.45vw,22px);font-weight:900;color:var(--g90);line-height:1.16}
+.fd{font-size:clamp(9px,1.0vw,17px);color:var(--g40);line-height:1.35;white-space:pre-line}
+.fl{display:inline-block;background:var(--blbg);color:var(--bld);border-radius:6px;padding:clamp(2px,0.3vh,4px) clamp(5px,0.7vw,9px);font-size:clamp(8px,0.85vw,14px);font-weight:700;margin-top:auto}
+.fa{display:flex;align-items:center;justify-content:center;font-size:clamp(14px,1.8vw,30px);color:#C5D5F5;padding:0 clamp(2px,0.3vw,5px);flex-shrink:0}
+
+/* ══════ 게이지 ══════ */
+.gp{display:flex;gap:clamp(4px,0.7vw,10px);align-items:stretch;flex-wrap:wrap}
+.gc_w{display:flex;align-items:center;gap:clamp(6px,0.9vw,14px);background:#fff;border:1.5px solid var(--br);border-radius:clamp(8px,1vw,14px);padding:clamp(5px,0.8vw,12px) clamp(7px,1.1vw,16px);box-shadow:0 4px 16px rgba(0,82,255,.08);flex:1}
+.gc{--p:0;width:clamp(44px,5.5vw,82px);height:clamp(44px,5.5vw,82px);border-radius:50%;background:conic-gradient(var(--bl) calc(var(--p)*1%),var(--blbg) 0);display:grid;place-items:center;position:relative;flex-shrink:0}
+.gc::after{content:"";position:absolute;inset:8px;background:#fff;border-radius:50%}
+.gc b{position:relative;z-index:1;font-size:clamp(12px,1.4vw,22px);color:var(--bld);font-weight:900}
+.gt strong{display:block;font-size:clamp(12px,1.4vw,22px);line-height:1.08}
+.gt span{display:block;font-size:clamp(9px,0.9vw,16px);color:var(--g40);font-weight:700}
+
+/* ══════ 벌칙 ══════ */
+.pl{display:flex;flex-direction:column;gap:clamp(3px,0.5vw,7px)}
+.pr{display:flex;align-items:center;gap:clamp(6px,0.9vw,14px);background:color-mix(in srgb,var(--pc) 7%,white 93%);border-left:clamp(3px,0.4vw,6px) solid var(--pc);border-radius:clamp(6px,0.8vw,11px);padding:clamp(5px,0.9vw,13px) clamp(7px,1.1vw,16px)}
+.pg{font-size:clamp(10px,1.1vw,18px);font-weight:900;color:var(--pc);min-width:4.5em;flex-shrink:0;line-height:1.3}
+.pm{font-size:clamp(10px,1.15vw,19px);color:var(--g90);line-height:1.38;font-weight:700}
+
+/* ══════ 판례 카드 ══════ */
+.case-card{background:#fff;border:3px solid var(--rd);border-radius:clamp(10px,1.2vw,20px);box-shadow:0 10px 36px rgba(225,25,0,.18);overflow:hidden}
+.case-card::before{content:"★ 판례";display:block;background:var(--rd);color:#fff;font-size:clamp(11px,1.3vw,22px);font-weight:900;padding:clamp(5px,0.7vh,9px) clamp(10px,1.4vw,20px)}
+.case-label{display:inline-block;background:var(--rdbg);color:var(--rd);font-size:clamp(9px,1.1vw,18px);font-weight:900;padding:clamp(4px,0.5vh,7px) clamp(7px,1vw,13px);margin:clamp(5px,0.7vh,10px) clamp(10px,1.4vw,18px) clamp(3px,0.4vh,6px);border-radius:8px}
+.case-card h1{font-size:clamp(14px,2.4vw,40px);line-height:1.06;letter-spacing:-.06em;margin:0 clamp(10px,1.4vw,18px) clamp(3px,0.4vh,6px);color:var(--g90)}
+.case-meta{font-size:clamp(9px,1.0vw,17px);margin:0 clamp(10px,1.4vw,18px) clamp(5px,0.6vh,8px);color:var(--g40);font-weight:900}
+.case-table{margin:0 clamp(10px,1.4vw,18px) clamp(8px,1vh,14px)}
+.case-table th{width:5.5em;background:var(--rdbg);color:var(--rd)}
+.case-table td{font-size:clamp(9px,1.0vw,17px);line-height:1.2}
+
+/* ══════ OX 퀴즈 ══════ */
+.quiz-card,.answer-card{background:#fff;border-radius:clamp(14px,1.8vw,28px);padding:clamp(12px,2.5vw,40px) clamp(14px,3vw,48px);box-shadow:0 14px 50px rgba(0,82,255,.14);border:2.5px solid var(--br);width:min(90%,700px)}
+.qkicker,.akicker{display:inline-block;background:var(--bl);color:#fff;border-radius:999px;padding:clamp(5px,0.7vh,10px) clamp(12px,1.6vw,22px);font-size:clamp(14px,1.8vw,30px);font-weight:900}
+.quiz-card h1,.answer-card h1{font-size:clamp(16px,2.8vw,52px);line-height:1.08;margin:clamp(8px,1.2vh,18px) 0;letter-spacing:-.055em;color:var(--g90);font-weight:900;word-break:keep-all}
+.quiz-opts{display:flex;gap:clamp(12px,1.8vw,26px);justify-content:center;margin-top:clamp(8px,1.2vh,18px)}
+.qbtn{
+  min-width:clamp(70px,9vw,150px);min-height:clamp(60px,7.5vw,120px);
+  border:0;border-radius:clamp(10px,1.4vw,22px);font-size:clamp(32px,5vw,72px);font-weight:900;
+  background:var(--blbg);color:var(--bld);cursor:pointer;
+  transition:transform .18s;position:relative;overflow:hidden;
+  /* 모바일 터치 크기 */
+  touch-action:manipulation;
+}
+.qbtn:active{transform:scale(.93)}
+.qbtn.ok{background:var(--gnbg);color:var(--gn)}
+.qbtn.ng{background:var(--rdbg);color:var(--rd)}
+.qhint{font-size:clamp(11px,1.3vw,22px);color:var(--g40);font-weight:800;margin-top:clamp(6px,0.9vh,14px);text-align:center}
+.answer-card p{font-size:clamp(13px,1.8vw,30px);line-height:1.3;font-weight:800;color:var(--g70)}
+.answer-ref{display:inline-block;margin-top:clamp(6px,0.9vh,12px);background:var(--blbg);color:var(--bld);font-size:clamp(12px,1.5vw,24px);font-weight:900;padding:clamp(6px,0.8vh,11px) clamp(10px,1.3vw,18px);border-radius:12px}
+.akicker{display:inline-block;border-radius:999px;padding:clamp(5px,0.7vh,10px) clamp(12px,1.6vw,22px);font-size:clamp(14px,1.8vw,30px);font-weight:900}
+
+/* ══════ 진행바 ══════ */
+#progress{
+  position:fixed;top:var(--safe-t);left:0;height:4px;
+  background:linear-gradient(90deg,#0052FF,#00A3FF,#7C3AED,#F472B6);
+  background-size:200% 100%;animation:gradShift 4s linear infinite;
+  transition:width .32s ease;z-index:9001;
+}
+
+/* ══════ ★ 모바일 하단 네비 ★ ══════ */
+#nav-bar{
+  position:fixed;
+  bottom:0;left:0;right:0;
+  height:calc(var(--nav-h) + var(--safe-b));
+  padding-bottom:var(--safe-b);
+  background:rgba(5,14,38,.96);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-top:1px solid rgba(255,255,255,.1);
+  display:flex;align-items:center;
+  padding-left:calc(12px + var(--safe-l));
+  padding-right:calc(12px + var(--safe-r));
+  gap:12px;z-index:9000;
+  box-shadow:0 -4px 24px rgba(0,0,0,.3);
+}
+.nav-btn{
+  width:clamp(44px,6vw,56px);height:clamp(44px,6vw,56px);
+  border:0;border-radius:50%;
+  background:rgba(255,255,255,.1);color:#fff;
+  font-size:clamp(20px,3vw,28px);font-weight:700;
+  cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;
+  transition:background .15s,transform .12s;
+  /* 모바일 터치 */
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+.nav-btn:active{background:rgba(0,82,255,.5);transform:scale(.92)}
+.nav-btn:disabled{opacity:.22;cursor:not-allowed}
+
+.nav-center{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+
+/* 슬라이드 번호 — 크고 명확하게 */
+#slide-num{
+  font-size:clamp(20px,3.2vw,32px);font-weight:900;color:#fff;
+  line-height:1;letter-spacing:-0.5px;font-variant-numeric:tabular-nums;
+}
+#slide-num span{color:rgba(255,255,255,.32);font-weight:400;font-size:.75em}
+
+/* 슬라이드 제목 (한 줄, 말줄임표) */
+#slide-title{
+  font-size:clamp(9px,1.1vw,13px);color:rgba(255,255,255,.28);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  max-width:100%;text-align:center;
+}
+
+/* 스텝 인디케이터 */
+#step-bar{display:flex;gap:3px;align-items:center;justify-content:center;height:6px}
+.sdot{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.22);transition:all .22s}
+.sdot.done{background:rgba(255,255,255,.5)}
+.sdot.cur{width:18px;background:var(--bl2)}
+
+/* ══════ 슬라이드 점(도트) ══════ */
+#slide-dots{
+  display:flex;gap:4px;align-items:center;flex-wrap:nowrap;
+  overflow-x:auto;scrollbar-width:none;
+  max-width:clamp(80px,12vw,160px);
+}
+#slide-dots::-webkit-scrollbar{display:none}
+.sdot2{
+  width:5px;height:5px;border-radius:50%;
+  background:rgba(255,255,255,.25);cursor:pointer;flex-shrink:0;
+  transition:all .22s;
+  /* 터치 영역 확보 */
+  padding:4px;margin:-4px;
+}
+.sdot2.active{background:var(--bl2);width:14px;border-radius:3px}
+
+/* ══════ 블랙아웃 버튼 ══════ */
+#blackout-btn{
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);
+  color:rgba(255,255,255,.35);padding:clamp(8px,1.2vw,11px) clamp(10px,1.5vw,14px);
+  border-radius:999px;font-size:clamp(12px,1.4vw,18px);font-weight:700;
+  cursor:pointer;border-style:solid;flex-shrink:0;
+  touch-action:manipulation;
+}
+
+/* ══════ 전체화면 버튼 ══════ */
+#fs-btn{
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);
+  color:rgba(255,255,255,.35);padding:clamp(8px,1.2vw,11px) clamp(10px,1.5vw,14px);
+  border-radius:999px;font-size:clamp(12px,1.4vw,18px);font-weight:700;
+  cursor:pointer;border-style:solid;flex-shrink:0;
+  touch-action:manipulation;
+}
+
+/* ══════ 스포트라이트 효과 ══════ */
+#spot{
+  position:fixed;inset:0;pointer-events:none;z-index:8000;
+  background:radial-gradient(circle 160px at var(--mx,50%) var(--my,50%),rgba(255,255,255,.16),rgba(255,255,255,.04) 35%,transparent 65%);
+  mix-blend-mode:screen;opacity:.65;
+  /* 모바일에서는 숨김 (마우스 없음) */
+  display:none;
+}
+@media(hover:hover){#spot{display:block}}
+.spot-off #spot{display:none!important}
+
+/* ══════ 가로 모드(landscape) 미세 조정 ══════ */
+@media(orientation:landscape) and (max-height:600px){
+  :root{--nav-h:48px}
+  .canvas{border-radius:2px}
+  /* 작은 화면에서 패딩 줄임 */
+  .stage{padding:clamp(5px,1.5vh,16px) clamp(8px,2.5vw,32px) clamp(5px,1.4vh,14px)}
+  .stitle{font-size:clamp(18px,4vw,58px);margin-bottom:.3%}
+  .sc{font-size:clamp(10px,1.55vw,24px)}
+  .sh{font-size:clamp(10px,1.55vw,24px);padding:clamp(4px,0.6vh,8px) clamp(6px,1vw,13px)}
+  th{font-size:clamp(9px,1.1vw,18px);padding:clamp(4px,0.5vh,7px) clamp(5px,0.8vw,10px)}
+  td{font-size:clamp(9px,1.05vw,17px);padding:clamp(4px,0.5vh,7px) clamp(5px,0.8vw,10px)}
+  /* 챕터 인트로 타이틀 */
+  .ctitle{font-size:clamp(24px,5vw,76px)}
+  .csub{font-size:clamp(12px,1.7vw,28px)}
+  /* 커버 */
+  .cv-title{font-size:clamp(24px,5.2vw,82px)}
+  .cv-sub{font-size:clamp(12px,1.7vw,28px)}
+  /* 카드 */
+  .ni{font-size:clamp(12px,1.7vw,28px)}
+  .nt_{font-size:clamp(10px,1.3vw,20px)}
+  .nd{font-size:clamp(8px,0.9vw,15px)}
+  .fn{width:clamp(22px,2.8vw,40px);height:clamp(22px,2.8vw,40px)}
+  .ft_{font-size:clamp(10px,1.2vw,18px)}
+  .fd{font-size:clamp(8px,0.88vw,14px)}
+  /* 네비 */
+  #slide-num{font-size:clamp(17px,2.6vw,26px)}
+  #slide-title{font-size:clamp(8px,0.95vw,12px)}
+  .nav-btn{width:40px;height:40px;font-size:18px}
+}
+
+/* ══════ 세로 모드 작은 폰 ══════ */
+@media(orientation:portrait) and (max-width:400px){
+  :root{--nav-h:52px}
+  #slide-title{display:none}
+}
+
+/* ══════ 블랙아웃 오버레이 ══════ */
+#blackout{
+  position:fixed;inset:0;background:#000;z-index:99998;
+  display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px;
+  touch-action:manipulation;cursor:pointer;
+}
+#blackout.on{display:flex}
+#blackout p{color:rgba(255,255,255,.25);font-size:clamp(14px,3vw,22px);font-family:inherit;text-align:center}
+#blackout .tap-hint{font-size:clamp(28px,6vw,44px)}
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+<div id="spot"></div>
+
+<!-- 블랙아웃 오버레이 -->
+<div id="blackout" onclick="toggleBlack()">
+  <div class="tap-hint">⬛</div>
+  <p>화면을 탭하거나 B키를 눌러 복원하세요</p>
+</div>
+
+<div id="deck">
+
+<!-- ════ S0 커버 ════ -->
+<div class="slide cover active" data-t="새마을금고법+시행령 통합 강의">
+<div class="canvas"><div class="float"><span></span><span></span><span></span></div>
+<div class="stage">
+  <div class="cv-badge">📚 새마을금고중앙회 신입직원 교육 · 2026년 개정판</div>
+  <div class="cv-title">새마을금고법<br><span class="grad">+ 시행령 통합</span></div>
+  <div class="cv-sub" data-step>법을 외우는 것이 아니라, <strong style="color:#fff">왜 이 법이 필요한지</strong> 이해하는 것</div>
+  <div class="cv-stats" data-step>
+    <div class="cv-stat"><div class="n" id="cv1">33</div><div class="l">슬라이드</div></div>
+    <div class="cv-div"></div>
+    <div class="cv-stat"><div class="n" id="cv2">10</div><div class="l">챕터</div></div>
+    <div class="cv-div"></div>
+    <div class="cv-stat"><div class="n" id="cv3">8</div><div class="l">판례·사례</div></div>
+  </div>
+  <div class="cv-date" data-step>기준: 새마을금고법 해설 (준법감시부문 준법지원부, 2026년 개정판) · 시행령 대통령령 제35599호</div>
+</div></div></div>
+
+<!-- ════ S1 CH.1 인트로 ════ -->
+<div class="slide section" data-t="CH.1 총칙 — 새마을금고란 무엇인가?">
+<div class="canvas"><div class="stage">
+  <div class="sec-inner">
+    <div class="ckicker">CH.1 총칙</div>
+    <h1 class="ctitle glitch">새마을금고란<br>무엇인가?</h1>
+    <p class="csub" data-step>협동조합의 정신으로 지역 사회를 지킵니다</p>
+  </div>
+</div></div></div>
+
+<!-- ════ S2 법 제1조 ════ -->
+<div class="slide" data-t="법 제1조 — 설립 목적">
+<div class="canvas"><div class="float"><span></span><span></span></div><div class="stage" style="display:flex;flex-direction:column;gap:.6%">
+  <div class="slide-top"><span class="badge">📌 CH.1 — 법 제1조 목적</span><span class="sidx">2/33</span></div>
+  <div class="stitle"><span class="w" style="--i:0">설립</span> <span class="w" style="--i:1">목적과</span> <span class="w" style="--i:2">정의</span></div>
+  <div class="sh law" data-step>새마을금고법 제1조 (목적)</div>
+  <div class="sc" data-step><p>이 법은 국민의 자주적인 협동조직을 바탕으로 우리나라 고유의 <strong>상부상조 정신</strong>에 입각하여 자금의 조성과 이용, 회원의 <strong>경제적·사회적·문화적 지위의 향상</strong>, 지역사회 개발을 통한 건전한 국민정신의 함양과 <strong>국가경제 발전</strong>에 이바지함을 목적으로 한다.</p></div>
+  <div class="grid g3" style="flex:1">
+    <div class="nc" data-step><div class="ni">🤝</div><div class="nt_">① 상부상조 정신</div><div class="nd">이익 극대화가 목적이 아닙니다</div></div>
+    <div class="nc" data-step><div class="ni">👨‍👩‍👧‍👦</div><div class="nt_">② 회원의 지위 향상</div><div class="nd">경제적·사회적·문화적 3가지</div></div>
+    <div class="nc" data-step><div class="ni">🏘️</div><div class="nt_">③ 지역사회 개발</div><div class="nd">공익적 역할 수행</div></div>
+  </div>
+</div></div></div>
+
+<!-- ════ S3 법 제2조 ════ -->
+<div class="slide" data-t="법 제2조 — 법적 성격">
+<div class="canvas"><div class="float"><span></span><span></span></div><div class="stage" style="display:flex;flex-direction:column;gap:.6%">
+  <div class="slide-top"><span class="badge">📌 CH.1 — 법 제2조</span><span class="sidx">3/33</span></div>
+  <div class="stitle"><span class="w" style="--i:0">새마을금고의</span> <span class="w grad" style="--i:1">법적 성격</span></div>
+  <div class="sh law" data-step>⚖️ 비영리·사단·특수법인</div>
+  <div class="tc" data-step>
+    <table>
+      <tr><th>구분</th><th>의결권</th><th>목적</th><th>성격</th></tr>
+      <tr><td><strong>새마을금고</strong></td><td><strong style="color:var(--bl)">1인 1표</strong></td><td>비영리</td><td>사단·특수법인</td></tr>
+      <tr><td>주식회사</td><td>주식 비례</td><td>영리</td><td>자본 결합 법인</td></tr>
+    </table>
+  </div>
+  <div class="grid g3" style="flex:1">
+    <div class="nc" data-step><div class="nt_" style="font-size:clamp(22px,2.2vw,40px)">법인격 보유</div><div class="nd">계약·소송 당사자 가능</div></div>
+    <div class="nc" data-step style="background:var(--blbg);border-color:var(--bl)"><div class="nt_" style="font-size:clamp(22px,2.2vw,40px);color:var(--bl)">1인 1표</div><div class="nd">출자액에 관계없이 동등한 의결권</div></div>
+    <div class="nc" data-step><div class="nt_" style="font-size:clamp(22px,2.2vw,40px)">비영리법인</div><div class="nd">잉여금의 사원 분배 금지</div></div>
+  </div>
+</div></div></div>
+
+<!-- ════ S4 법 제3·5조 ════ -->
+<div class="slide" data-t="법 제3조·제5조 — 국가지원·정치금지">
+<div class="canvas"><div class="float"><span></span><span></span></div><div class="stage" style="display:flex;flex-direction:column;gap:.6%">
+  <div class="slide-top"><span class="badge">📌 CH.1 — 법 제3조·제5조</span><span class="sidx">4/33</span></div>
+  <div class="stitle"><span class="w" style="--i:0">국가는</span> <span class="w" style="--i:1">지원해야</span> <span class="w" style="--i:2">하고,</span> <span class="w grad" style="--i:3">정치에 관여 불가</span></div>
+  <div class="cmp" style="flex:1">
+    <div class="cc" data-step style="border-top:5px solid var(--gn)">
+      <div class="ch" style="color:var(--gn)">법 제3조 — 국가 협력의무</div>
+      <div class="ci"><div class="cd" style="background:var(--gn)"></div>국가·지방자치단체 → 금고·중앙회 사업 지원 의무</div>
+      <div class="ci"><div class="cd" style="background:var(--gn)"></div>국공유재산 우선 대여·사용수익 가능</div>
+      <div class="ci"><div class="cd" style="background:var(--gn)"></div>예산 범위 내 중앙회 보조금 지급 가능</div>
+    </div>
+    <div class="cc" data-step style="border-top:5px solid var(--rd)">
+      <div class="ch" style="color:var(--rd)">법 제5조 — 정치관여 금지 ⚠️</div>
+      <div class="ci"><div class="cd" style="background:var(--rd)"></div>금고·중앙회는 정치에 관여하는 <strong>일체의 행위 불가</strong></div>
+      <div class="ci"><div class="cd" style="background:var(--rd)"></div>위반 시: <strong style="color:var(--rd)">1년 이하 징역 / 1천만원 이하 벌금</strong></div>
+      <div class="ci"><div class="cd" style="background:var(--g40)"></div>※ 임직원 개인 투표·지지는 헌법상 기본권 → 합법!</div>
+    </div>
+  </div>
+</div></div></div>
+
+<!-- ════ S5 법 제6조 ════ -->
+<div class="slide" data-t="법 제6조 — 법적 위치">
+<div class="canvas"><div class="float"><span></span><span></span></div><div class="stage" style="display:flex;flex-direction:column;gap:.6%">
+  <div class="slide-top"><span class="badge">📌 CH.1 — 법 제6조</span><span class="sidx">5/33</span></div>
+  <div class="stitle"><span class="w" style="--i:0">새마을금고법의</span> <span class="w grad" style="--i:1">법적 위치</span></div>
+  <div class="grid g3" style="flex:1">
+    <div class="nc" data-step style="border-top:4px solid var(--bl)"><div class="ni">⚖️</div><div class="nt_">민법과의 관계</div><div class="nd" style="font-size:clamp(17px,1.5vw,27px)">새마을금고법 = 특별법<br>없는 사항 → 민법 보충<br>충돌 시 → 금고법 우선</div></div>
+    <div class="nc" data-step style="border-top:4px solid var(--or)"><div class="ni">🏦</div><div class="nt_">보험업법과의 관계</div><div class="nd" style="font-size:clamp(17px,1.5vw,27px)">공제 ≠ 보험업법<br>보험업법 비적용<br>행정안전부 인가·감독</div></div>
+    <div class="nc" data-step style="border-top:4px solid var(--g40)"><div class="ni">📝</div><div class="nt_">상법과의 관계</div><div class="nd" style="font-size:clamp(17px,1.5vw,27px)">상인 아님 (원칙)<br>비영리법인 → 상법 미적용<br>예외: 명시적 준용 시</div></div>
+  </div>
+</div></div></div>
+
+<!-- ════ S6 CH.2 인트로 ════ -->
+<div class="slide section" data-t="CH.2 법체계와 효력 순위">
+<div class="canvas"><div class="stage">
+  <div class="sec-inner">
+    <div class="ckicker">CH.2 법체계와 효력 순위</div>
+    <h1 class="ctitle glitch">어떤 법이<br>더 강한가?</h1>
+    <p class="csub" data-step>법령의 효력 순위와 자치법규의 세계</p>
+  </div>
+</div></div></div>
+
+<!-- ════ S7 법체계 ════ -->
+<div class="slide" data-t="법령 효력 순위">
+<div class="canvas"><div class="float"><span></span><span></span></div><div class="stage" style="display:flex;flex-direction:column;gap:.6%">
+  <div class="slide-top"><span class="badge pu">⚖️ CH.2 — 법령 효력 순위</span><span class="sidx">7/33</span></div>
+  <div class="stitle"><span class="w" style="--i:0">새마을금고를</span> <span class="w" style="--i:1">둘러싼</span> <span class="w grad" style="--i:2">법의 세계</span></div>
+  <div class="flow" style="flex:1">
+    <div class="fs" data-step style="border-top:4px solid var(--rd)"><div class="fn" style="background:linear-gradient(135deg,var(--rd),#FF4D4D)">①</div><div class="ft_">헌 법</div><div class="fd">국민투표로 개정<br>최고 법규범</div><div class="fl" style="background:var(--rdbg);color:var(--rd)">위반 불가</div></div>
+    <div class="fa" data-step>›</div>
+    <div class="fs" data-step style="border-top:4px solid var(--bl);box-shadow:0 14px 38px rgba(0,82,255,.2)"><div class="fn">②</div><div class="ft_">새마을금고법</div><div class="fd">국회 의결 · 특별법<br>민법 보충 적용</div><div class="fl">우리 기준!</div></div>
+    <div class="fa" data-step>›</div>
+    <div class="fs" data-step style="border-top:4px solid var(--or)"><div class="fn" style="background:linear-gradient(135deg,var(--or),#FFA940)">③</div><div class="ft_">시 행 령</div><div class="fd">대통령령 제35599호<br>세부 요건·절차</div><div class="fl" style="background:var(--orbg);color:var(--or)">강의 병행</div></div>
+    <div class="fa" data-step>›</div>
+    <div class="fs" data-step><div class="fn" style="background:linear-gradient(135deg,#6B7280,#9CA3AF)">④</div><div class="ft_">시행규칙·고시</div><div class="fd">행정안전부령<br>상세 기준</div></div>
+    <div class="fa" data-step>›</div>
+    <div class="fs" data-step style="background:#07111F;border-color:#333"><div class="fn" style="background:linear-gradient(135deg,#374151,#4B5563)">⑤</div><div class="ft_" style="color:#fff">자치법규</div><div class="fd" style="color:#9CA3AF">정관›규약›규정›세칙</div><div class="fl" style="background:rgba(255,255,255,.08);color:rgba(255,255,255,.5)">가장 아래</div></div>
+  </div>
+  <div class="grid g3" style="gap:.7%">
+    <div class="nc" data-step style="padding:2% 3%"><div class="nd" style="font-size:clamp(18px,1.6vw,29px);font-weight:800;color:var(--g90)">없는 사항 → 민법 보충</div></div>
+    <div class="nc" data-step style="padding:2% 3%;background:var(--blbg);border-color:var(--bl)"><div class="nd" style="font-size:clamp(18px,1.6vw,29px);font-weight:800;color:var(--bld)">충돌 시 → 금고법 우선</div></div>
+    <div class="nc" data-step style="padding:2% 3%;background:#07111F;border-color:#333"><div class="nd" style="font-size:clamp(18px,1.6vw,29px);font-weight:800;color:#FF9090">위반 하위법 → 당연 무효!</div></div>
+  </div>
+</div></div></div>
+
+<!-- ════ S8 CH.3 인트로 ════ -->
+<div class="slide section" data-t="CH.3 금고의 설립">
+<div class="canvas"><div class="stage">
+  <div class="sec-inner">
+    <div class="ckicker">CH.3 금고의 설립</div>
+    <h1 class="ctitle glitch">어떻게<br>만들어지는가?</h1>
+    <p class="csub" data-step>인가주의 채택 — 5단계 설립 절차</p>
+  </div>
+</div></div></div>
+
+<!-- ════ S9 설립 절차 ════ -->
+<div class="slide" data-t="설립 절차 5단계">
+<div class="canvas"><div class="float"><span></span><span></span></div><div class="stage" style="display:flex;flex-direction:column;gap:.6%">
+  <div class="slide-top"><span class="badge gn">📌 CH.3 — 법 제7조 + 시행령 제2·3조</span><span class="sidx">9/33</span></div>
+  <div class="stitle"><span class="w" style="--i:0">인가주의</span> <span class="w grad" style="--i:1">5단계 절차</span></div>
+  <div class="flow" style="flex:1">
+    <div class="fs" data-step><div class="fn">1</div><div class="ft_">발기·공고</div><div class="fd">50명 이상 발기인\n정관안 작성\n15일 이상 공고</div><div class="fl">법 제7조①</div></div>
+    <div class="fa" data-step>→</div>
+    <div class="fs" data-step><div class="fn">2</div><div class="ft_">창립총회</div><div class="fd">과반수 출석\n2/3 찬성\n정관·임원 선임</div><div class="fl">시행령 제2조</div></div>
+    <div class="fa" data-step>→</div>
+    <div class="fs" data-step><div class="fn">3</div><div class="ft_">설립인가 신청</div><div class="fd">중앙회 경유\n→ 시·군·구청장</div><div class="fl">시행령 제3조</div></div>
+    <div class="fa" data-step>→</div>
+    <div class="fs" data-step><div class="fn">4</div><div class="ft_">설립인가</div><div class="fd">60일 이내\n인가 여부 통보</div><div class="fl">법 제7조②</div></div>
+    <div class="fa" data-step>→</div>
+    <div class="fs" data-step style="background:var(--blbg);border-color:var(--bl)"><div class="fn">5</div><div class="ft_">설립등기</div><div class="fd">주된 사무소\n소재지 등기\n법인격 취득!</div><div class="fl">법 제7조①</div></div>
+  </div>
+  <div class="sh or" data-step>⚙️ 시행령 제3조 첨부서류: ① 정관 ② 창립총회 의사록 ③ 사업계획서 ④ 임원 이력서·취임승낙서 ⑤ 설립동의자 명부</div>
+</div></div></div>
+
+<!-- ════ S10 출자금 3단계 ════ -->
+<div class="slide" data-t="시행령 제4조 — 출자금 3단계">
+<div class="canvas"><div class="float"><span></span><span></span></div><div class="stage" style="display:flex;flex-direction:column;gap:.6%">
+  <div class="slide-top"><span class="badge or">⚙️ CH.3 — 시행령 제4조 [2023.9.12. 개정]</span><span class="sidx">10/33</span></div>
+  <div class="stitle"><span class="w" style="--i:0">출자금 기준이</span> <span class="w grad" style="--i:1">3단계로 강화</span></div>
+  <div class="tc" data-step>
+    <table>
+      <tr><th>지역 구분</th><th style="background:var(--gn)">가. ~2025.6.30.</th><th style="background:var(--or)">나. ~2028.6.30.</th><th style="background:var(--rd)">다. 2028.7. 이후</th></tr>
+      <tr><td><strong>특별·광역시</strong></td><td>5억 이상</td><td><strong>10억 이상</strong></td><td><strong>20억 이상</strong></td></tr>
+      <tr><td><strong>특자시·도시·시</strong></td><td>3억 이상</td><td><strong>6억 이상</strong></td><td><strong>10억 이상</strong></td></tr>
+      <tr><td><strong>읍·면</strong></td><td>1억 이상</td><td><strong>2억 이상</strong></td><td><strong>5억 이상</strong></td></tr>
+    </table>
+  </div>
+  <div class="grid g3" style="flex:1">
+    <div class="nc" data-step style="background:var(--gnbg);border-color:var(--gn)"><div class="num-big" style="color:var(--gn)">1단계</div><div class="nd" style="font-size:clamp(17px,1.5vw,27px)">기준 적용 시작</div></div>
+    <div class="nc" data-step style="background:var(--orbg);border-color:var(--or)"><div class="num-big" style="color:var(--or)">2단계</div><div class="nd" style="font-size:clamp(17px,1.5vw,27px)">중간 상향 구간</div></div>
+    <div class="nc" data-step style="background:var(--rdbg);border-color:var(--rd)"><div class="num-big" style="color:var(--rd)">3단계</div><div class="nd" style="font-size:clamp(17px,1.5vw,27px)">현행의 <strong>4배 수준!</strong></div></div>
+  </div>
+</div></div></div>
+
+<!-- ════ S11 정관 ════ -->
+<div class="slide" data-t="법 제8조 — 정관 절대적 기재사항">
+<div class="canvas"><div class="float"><span></span><span></span></div><div class="stage" style="display:flex;flex-direction:column;gap:.6%">
+  <div class="slide-top"><span class="badge gn">📌 CH.3 — 법 제8조 정관</span><span class="sidx">11/33</span></div>
+  <div class="stitle"><span class="w" style="--i:0">정관</span> <span class="w" style="--i:1">=</span> <span class="w grad" style="--i:2">금고의 헌법</span></div>
+  <div class="sh law" data-step>법 제8조 — 절대적 기재사항 (누락 시 정관 무효!)</div>
+  <div class="grid g5" style="flex:1">
+    <div class="nc" data-step><div class="num-big" style="font-size:clamp(34px,3.5vw,62px)">①</div><div class="nd" style="font-size:clamp(17px,1.5vw,27px)">목 적</div></div>
+    <div class="nc" data-step><div class="num-big" style="font-size:clamp(34px,3.5vw,62px)">②</div><div class="nd" style="font-size:clamp(17px,1.5vw,27px)">명 칭</div></div>
+    <div class="nc" data-step><div class="num-big" style="font-size:clamp(34px,3.5vw,62px)">③</div><div class="nd" style="font-size:clamp(17px,1.5vw,27px)">업무구역</div></div>
+    <div class="nc" data-step><div class="num-big" style="font-size:clamp(34px,3.5vw,62px)">④</div><div class="nd" style="font-size:clamp(17px,1.5vw,27px)">사무소 소재지</div></div>
+    <div class="nc" data-step><div class="num-big" style="font-size:clamp(34px,3.5vw,62px)">⑤</div><div class="nd" style="font-size:clamp(17px,1.5vw,27px)">회원 자격·가입·탈퇴·제명</div></div>
+    <div class="nc" data-step><div class="num-big" style="font-size:clamp(34px,3.5vw,62px)">⑥</div><div class="nd" style="font-size:clamp(17px,1.5vw,27px)">출자 1좌 금액·납입방법</div></div>
+    <div class="nc" data-step><div class="num-big" style="font-size:clamp(34px,3.5vw,62px)">⑦</div><div class="nd" style="font-size:clamp(17px,1.5vw,27px)">기관·임원 구성</div></div>
+    <div class="nc" data-step><div class="num-big" style="font-size:clamp(34px,3.5vw,62px)">⑧</div><div class="nd" style="font-size:clamp(17px,1.5vw,27px)">사업 종류·회계</div></div>
+    <div class="nc" data-step><div class="num-big" style="font-size:clamp(34px,3.5vw,62px)">⑨</div><div class="nd" style="font-size:clamp(17px,1.5vw,27px)">공고 방법</div></div>
+    <div class="nc" data-step><div class="num-big" style="font-size:clamp(34px,3.5vw,62px)">⑩</div><div class="nd" style="font-size:clamp(17px,1.5vw,27px)">해산에 관한 사항</div></div>
+  </div>
+</div></div></div>
+
+<!-- ════ S12 CH.4 인트로 ════ -->
+<div class="slide section" data-t="CH.4 회원과 출자">
+<div class="canvas"><div class="stage">
+  <div class="sec-inner">
+    <div class="ckicker">CH.4 회원과 출자</div>
+    <h1 class="ctitle glitch">금고의 주인은<br>누구인가?</h1>
+    <p class="csub" data-step>1인 1표 — 회원이 주인입니다</p>
+  </div>
+</div></div></div>
+
+<!-- ════ S13 회원과 출자 ════ -->
+<div class="slide" data-t="회원과 출자 — 가입·의결·출자">
+<div class="canvas"><div class="float"><span></span><span></span></div><div class="stage" style="display:flex;flex-direction:column;gap:.6%">
+  <div class="slide-top"><span class="badge" style="background:linear-gradient(135deg,#0891B2,#00B8D9)">📌 CH.4 — 회원과 출자</span><span class="sidx">13/33</span></div>
+  <div class="stitle"><span class="w" style="--i:0">회원은</span> <span class="w grad" style="--i:1">금고의 주인</span><span class="w" style="--i:2">입니다</span></div>
+  <div class="grid g3" style="flex:1">
+    <div class="nc" data-step style="border-top:4px solid #0891B2"><div class="ni">🚪</div><div class="nt_">가입자유의 원칙</div><div class="nd" style="font-size:clamp(17px,1.5vw,27px)">자격 갖춘 자 누구든 가입 가능<br>금고는 정당한 이유 없이 거절 불가</div></div>
+    <div class="nc" data-step style="border-top:4px solid var(--bl)"><div class="ni">🗳️</div><div class="nt_">1인 1표 원칙</div><div class="nd" style="font-size:clamp(17px,1.5vw,27px)">보통결의: 재적 과반수 + 출석 과반수<br>특별결의: 재적 과반수 + 출석 2/3</div></div>
+    <div class="nc" data-step style="border-top:4px solid var(--or)"><div class="ni">💳</div><div class="nt_">출자 한도 10%</div><div class="nd" style="font-size:clamp(17px,1.5vw,27px)">출자금 상계·질권 설정 금지<br>비회원 이용: 총사업량의 1/3 한도</div></div>
+  </div>
+</div></div></div>
+
+<!-- ════ S14 탈퇴 ════ -->
+<div class="slide" data-t="회원 탈퇴 — 임의·당연">
+<div class="canvas"><div class="float"><span></span><span></span></div><div class="stage" style="display:flex;flex-direction:column;gap:.6%">
+  <div class="slide-top"><span class="badge" style="background:linear-gradient(135deg,#0891B2,#00B8D9)">📌 CH.4 — 탈퇴 (법 제10조)</span><span class="sidx">14/33</span></div>
+  <div class="stitle"><span class="w" style="--i:0">탈퇴에는</span> <span class="w grad" style="--i:1">두 가지 종류</span><span class="w" style="--i:2">가 있습니다</span></div>
+  <div class="cmp" style="flex:1">
+    <div class="cc" data-step style="border-top:5px solid var(--gn)">
+      <div class="ch" style="color:var(--gn)">임의탈퇴 (법 제10조 제1항)</div>
+      <div class="ci"><div class="cd" style="background:var(--gn)"></div>사업연도 말일까지 탈퇴 신고</div>
+      <div class="ci"><div class="cd" style="background:var(--gn)"></div>다음 사업연도 개시일에 탈퇴</div>
+      <div class="ci"><div class="cd" style="background:var(--gn)"></div>정관으로 달리 정할 수 있음</div>
+      <div class="ci"><div class="cd" style="background:var(--gn)"></div>탈퇴 통보는 서면으로 해야 효력 발생</div>
+    </div>
+    <div class="cc" data-step style="border-top:5px solid var(--rd)">
+      <div class="ch" style="color:var(--rd)">당연탈퇴 (법 제10조 제2항)</div>
+      <div class="ci"><div class="cd" style="background:var(--rd)"></div>회원 자격 요건 상실 (업무구역 이탈 등)</div>
+      <div class="ci"><div class="cd" style="background:var(--rd)"></div>사망 (개인 회원)</div>
+      <div class="ci"><div class="cd" style="background:var(--rd)"></div>법인 해산 (법인 회원)</div>
+      <div class="ci"><div class="cd" style="background:var(--rd)"></div>파산선고</div>
+    </div>
+  </div>
+  <div class="sh cas" data-step>⚠️ 탈퇴 시 출자금: 손실 분담액 공제 후 반환 / <strong>출자금과 채무는 상계 불가!</strong></div>
+</div></div></div>
+
+<!-- ════ S15 제명 ════ -->
+<div class="slide" data-t="회원 제명 — 총회 의결 필수">
+<div class="canvas"><div class="float"><span></span><span></span></div><div class="stage" style="display:flex;flex-direction:column;gap:.6%">
+  <div class="slide-top"><span class="badge rd">⚠️ CH.4 — 제명 (법 제10조의2)</span><span class="sidx">15/33</span></div>
+  <div class="stitle"><span class="w" style="--i:0">제명은</span> <span class="w grad" style="--i:1">총회 의결이</span> <span class="w" style="--i:2">필수입니다</span></div>
+  <div class="flow" style="flex:1">
+    <div class="fs" data-step style="border-top:4px solid var(--rd)"><div class="fn" style="background:var(--rd)">①</div><div class="ft_">사전 통지</div><div class="fd">총회 개최 10일 전까지<br>해당 회원에게 통지</div></div>
+    <div class="fa" data-step>→</div>
+    <div class="fs" data-step style="border-top:4px solid var(--or)"><div class="fn" style="background:linear-gradient(135deg,var(--or),#FFA940)">②</div><div class="ft_">의견진술</div><div class="fd">총회에서<br>반드시 기회 부여</div></div>
+    <div class="fa" data-step>→</div>
+    <div class="fs" data-step style="border-top:4px solid var(--bl);box-shadow:0 14px 38px rgba(0,82,255,.2)"><div class="fn">③</div><div class="ft_">총회 의결</div><div class="fd">이사회 의결로는<br><strong style="color:var(--rd)">절대 불가!</strong></div></div>
+    <div class="fa" data-step>→</div>
+    <div class="fs" data-step style="border-top:4px solid var(--gn)"><div class="fn" style="background:linear-gradient(135deg,var(--gn),#20D9A0)">④</div><div class="ft_">제명 통지</div><div class="fd">지체 없이<br>해당 회원에게 통지</div></div>
+  </div>
+  <div class="sh cas" data-step>⚠️ 제명은 긴급안건으로 처리 불가 — 위반 시 제명 무효! / 제명 사유: ① 출자금 납입 불이행 ② 사업 이용 거부 ③ 명예·신용 손상</div>
+</div></div></div>
+
+<!-- ════ S16 CH.5 인트로 ════ -->
+<div class="slide section" data-t="CH.5 금고의 기관">
+<div class="canvas"><div class="stage">
+  <div class="sec-inner">
+    <div class="ckicker">CH.5 금고의 기관</div>
+    <h1 class="ctitle glitch">누가 금고를<br>운영하는가?</h1>
+    <p class="csub" data-step>총회 → 이사회 → 이사장 + 독립 감사</p>
+  </div>
+</div></div></div>
+
+<!-- ════ S17 기관 구조 ════ -->
+<div class="slide" data-t="금고의 기관 구조">
+<div class="canvas"><div class="float"><span></span><span></span></div><div class="stage" style="display:flex;flex-direction:column;gap:.6%">
+  <div class="slide-top"><span class="badge" style="background:linear-gradient(135deg,var(--or),#FFA940)">📌 CH.5 — 기관 구조</span><span class="sidx">17/33</span></div>
+  <div class="stitle"><span class="w" style="--i:0">총회</span> <span class="w" style="--i:1">→ 이사회 →</span> <span class="w grad" style="--i:2">이사장 + 감사</span></div>
+  <div class="cmp" style="flex:1">
+    <div class="cc" data-step style="border-top:5px solid var(--bl)">
+      <div class="ch" style="color:var(--bl)">총회 + 이사회</div>
+      <div class="ci"><div class="cd" style="background:var(--bl)"></div><strong>총회</strong>: 최고의사결정기관 / 정기총회 사업연도 후 2월 이내</div>
+      <div class="ci"><div class="cd" style="background:var(--bl)"></div>소집 통지: 7일 전까지</div>
+      <div class="ci"><div class="cd" style="background:var(--rd)"></div>총회 의결사항 → 이사회 위임 <strong style="color:var(--rd)">불가!</strong> (위반=무효)</div>
+      <div class="ci"><div class="cd" style="background:var(--or)"></div><strong>이사회</strong>: 분기 1회 이상 소집 / 의결 없이 집행 → <strong style="color:var(--rd)">3년 이하 징역</strong></div>
+    </div>
+    <div class="cc" data-step style="border-top:5px solid var(--rd)">
+      <div class="ch" style="color:var(--rd)">이사장 + 감사</div>
+      <div class="ci"><div class="cd" style="background:var(--or)"></div><strong>이사장</strong>: 금고 대표 + 업무 총괄</div>
+      <div class="ci"><div class="cd" style="background:var(--or)"></div>이사장 ↔ 금고 소송·계약 시 → 감사가 금고 대표</div>
+      <div class="ci"><div class="cd" style="background:var(--rd)"></div>결격사유 발생 → 당연퇴임</div>
+      <div class="ci"><div class="cd" style="background:var(--pu)"></div><strong>감사</strong>: 매분기 1회 이상 감사 의무</div>
+      <div class="ci"><div class="cd" style="background:var(--rd)"></div>미실시 → 선관의무 위반 → <strong style="color:var(--rd)">손해배상 책임</strong></div>
+    </div>
+  </div>
+</div></div></div>
+
+<!-- ════ S18 임원 의무 ════ -->
+<div class="slide" data-t="임원의 8가지 의무">
+<div class="canvas"><div class="float"><span></span><span></span></div><div class="stage" style="display:flex;flex-direction:column;gap:.5%">
+  <div class="slide-top"><span class="badge" style="background:linear-gradient(135deg,var(--or),#FFA940)">📌 CH.5 — 임원의 의무 (법 제25조)</span><span class="sidx">18/33</span></div>
+  <div class="stitle"><span class="w" style="--i:0">임원의</span> <span class="w grad" style="--i:1">8가지 의무</span></div>
+  <div class="grid g8" style="flex:1">
+    <div class="nc" data-step><div class="ni" style="font-size:clamp(24px,2.6vw,46px)">⚖️</div><div class="nt_" style="font-size:clamp(20px,2vw,36px)">① 선관의무</div><div class="nd" style="font-size:clamp(15px,1.35vw,25px)">선량한 관리자의 주의</div></div>
+    <div class="nc" data-step><div class="ni" style="font-size:clamp(24px,2.6vw,46px)">🎯</div><div class="nt_" style="font-size:clamp(20px,2vw,36px)">② 성실의무</div><div class="nd" style="font-size:clamp(15px,1.35vw,25px)">금고·회원 이익 위해</div></div>
+    <div class="nc" data-step><div class="ni" style="font-size:clamp(24px,2.6vw,46px)">🚫</div><div class="nt_" style="font-size:clamp(20px,2vw,36px)">③ 경업금지</div><div class="nd" style="font-size:clamp(15px,1.35vw,25px)">경쟁 사업 종사 금지</div></div>
+    <div class="nc" data-step><div class="ni" style="font-size:clamp(24px,2.6vw,46px)">🔗</div><div class="nt_" style="font-size:clamp(20px,2vw,36px)">④ 겸직금지</div><div class="nd" style="font-size:clamp(15px,1.35vw,25px)">타 금융기관 겸직 금지</div></div>
+    <div class="nc" data-step><div class="ni" style="font-size:clamp(24px,2.6vw,46px)">⚡</div><div class="nt_" style="font-size:clamp(20px,2vw,36px)">⑤ 긴급처리</div><div class="nd" style="font-size:clamp(15px,1.35vw,25px)">긴급 시 처리 후 보고</div></div>
+    <div class="nc" data-step><div class="ni" style="font-size:clamp(24px,2.6vw,46px)">👁️</div><div class="nt_" style="font-size:clamp(20px,2vw,36px)">⑥ 감시의무</div><div class="nd" style="font-size:clamp(15px,1.35vw,25px)">이사 상호간 감시</div></div>
+    <div class="nc" data-step><div class="ni" style="font-size:clamp(24px,2.6vw,46px)">🏛️</div><div class="nt_" style="font-size:clamp(20px,2vw,36px)">⑦ 정치금지</div><div class="nd" style="font-size:clamp(15px,1.35vw,25px)">금고 정치활동 불가</div></div>
+    <div class="nc" data-step><div class="ni" style="font-size:clamp(24px,2.6vw,46px)">📝</div><div class="nt_" style="font-size:clamp(20px,2vw,36px)">⑧ 신원보증</div><div class="nd" style="font-size:clamp(15px,1.35vw,25px)">정관이 정한 신원보증</div></div>
+  </div>
+</div></div></div>
+
+<!-- ════ S19 이사장 선출 ════ -->
+<div class="slide" data-t="이사장 선출 — 법 제18조의2">
+<div class="canvas"><div class="float"><span></span><span></span></div><div class="stage" style="display:flex;flex-direction:column;gap:.6%">
+  <div class="slide-top"><span class="badge" style="background:linear-gradient(135deg,var(--or),#FFA940)">📌 CH.5 — 이사장 선출 [2025.1.7. 개정]</span><span class="sidx">19/33</span></div>
+  <div class="stitle"><span class="w" style="--i:0">이사장</span> <span class="w" style="--i:1">=</span> <span class="w grad" style="--i:2">회원이 직접 선출</span></div>
+  <div class="sh law" data-step>법 제18조의2: 이사장은 회원 중에서 무기명 비밀투표로 직접 선출한다. 최다득표자 당선 — 동률 시 연장자</div>
+  <div class="grid g2" style="flex:1">
+    <div class="nc" data-step style="border-top:4px solid var(--bl);text-align:left;padding:3.5% 4%"><div class="nt_" style="font-size:clamp(22px,2.2vw,40px);color:var(--bl)">🗓️ 2025년 3월 5일</div><div class="nt_" style="font-size:clamp(20px,2vw,36px)">제1회 전국 동시 이사장 선거</div><div class="nd" style="font-size:clamp(16px,1.45vw,26px);margin-top:.5em">공명선거감시단(법 제23조) 설치·운영<br>위탁선거법 적용 → 공직선거와 동일한 규제</div></div>
+    <div class="nc" data-step style="background:var(--rdbg);border-top:4px solid var(--rd);text-align:left;padding:3.5% 4%"><div class="nt_" style="font-size:clamp(22px,2.2vw,40px);color:var(--rd)">🚨 선거 절대 금지</div><div class="nt_" style="font-size:clamp(20px,2vw,36px);color:var(--rd)">금품·향응·기부행위</div><div class="nd" style="font-size:clamp(16px,1.45vw,26px);margin-top:.5em">위반 시: 2년 이하 징역 / 2천만원 이하 벌금<br><strong style="color:var(--rd)">→ 청주지법 2026.3.9. 실형 판결!</strong></div></div>
+  </div>
+</div></div></div>
+
+<!-- ════ S20 CH.6 인트로 ════ -->
+<div class="slide section" data-t="CH.6 금고의 사업">
+<div class="canvas"><div class="stage">
+  <div class="sec-inner">
+    <div class="ckicker">CH.6 금고의 사업</div>
+    <h1 class="ctitle glitch">어떤 사업을<br>할 수 있나?</h1>
+    <p class="csub" data-step>제한적 열거주의 — 법에 적힌 것만</p>
+  </div>
+</div></div></div>
+
+<!-- ════ S21 금고 사업 ════ -->
+<div class="slide" data-t="금고의 사업 — 제한적 열거주의">
+<div class="canvas"><div class="float"><span></span><span></span></div><div class="stage" style="display:flex;flex-direction:column;gap:.5%">
+  <div class="slide-top"><span class="badge rd">📌 CH.6 — 법 제28조</span><span class="sidx">21/33</span></div>
+  <div class="stitle"><span class="w" style="--i:0">법에 열거된</span> <span class="w grad" style="--i:1">사업만</span> <span class="w" style="--i:2">— 제한적 열거주의</span></div>
+  <div class="grid g5" style="flex:1">
+    <div class="nc" data-step><div class="ni" style="font-size:clamp(24px,2.6vw,46px)">💳</div><div class="nt_" style="font-size:clamp(18px,1.8vw,32px)">① 신용사업</div></div>
+    <div class="nc" data-step><div class="ni" style="font-size:clamp(24px,2.6vw,46px)">🎭</div><div class="nt_" style="font-size:clamp(18px,1.8vw,32px)">② 문화복지</div></div>
+    <div class="nc" data-step><div class="ni" style="font-size:clamp(24px,2.6vw,46px)">📚</div><div class="nt_" style="font-size:clamp(18px,1.8vw,32px)">③ 교육사업</div></div>
+    <div class="nc" data-step><div class="ni" style="font-size:clamp(24px,2.6vw,46px)">🌱</div><div class="nt_" style="font-size:clamp(18px,1.8vw,32px)">④ 지역사회</div></div>
+    <div class="nc" data-step><div class="ni" style="font-size:clamp(24px,2.6vw,46px)">🛡️</div><div class="nt_" style="font-size:clamp(18px,1.8vw,32px)">⑤ 공제사업</div></div>
+    <div class="nc" data-step><div class="ni" style="font-size:clamp(24px,2.6vw,46px)">📋</div><div class="nt_" style="font-size:clamp(18px,1.8vw,32px)">⑥ 위탁사업</div></div>
+    <div class="nc" data-step><div class="ni" style="font-size:clamp(24px,2.6vw,46px)">⚖️</div><div class="nt_" style="font-size:clamp(18px,1.8vw,32px)">⑦ 다른 법령</div></div>
+    <div class="nc" data-step><div class="ni" style="font-size:clamp(24px,2.6vw,46px)">🏥</div><div class="nt_" style="font-size:clamp(18px,1.8vw,32px)">⑧ 의료지원</div></div>
+    <div class="nc" data-step style="border-color:var(--bl)"><div class="ni" style="font-size:clamp(24px,2.6vw,46px)">🔗</div><div class="nt_" style="font-size:clamp(18px,1.8vw,32px);color:var(--bl)">⑨ 부대사업<br>2023 신설</div></div>
+    <div class="nc" data-step><div class="ni" style="font-size:clamp(24px,2.6vw,46px)">✅</div><div class="nt_" style="font-size:clamp(18px,1.8vw,32px)">⑩ 행안부 승인</div></div>
+  </div>
+</div></div></div>
+
+<!-- ════ S22 동일인 대출한도 ════ -->
+<div class="slide" data-t="동일인 대출한도 — 법 제29조">
+<div class="canvas"><div class="float"><span></span><span></span></div><div class="stage" style="display:flex;flex-direction:column;gap:.6%">
+  <div class="slide-top"><span class="badge rd">⚠️ CH.6 — 법 제29조</span><span class="sidx">22/33</span></div>
+  <div class="stitle"><span class="w" style="--i:0">한 사람에게</span> <span class="w" style="--i:1">너무 많이</span> <span class="w grad" style="--i:2">빌려주면 안 됩니다</span></div>
+  <div class="gp" data-step>
+    <div class="gc_w"><div class="gc" style="--p:20" id="gc1"><b>20%</b></div><div class="gt"><strong>자기자본의 20%</strong><span>예: 자기자본 100억 → 한도 20억</span></div></div>
+    <div class="gc_w"><div class="gc" style="--p:1" id="gc2"><b>1%</b></div><div class="gt"><strong>총자산의 1%</strong><span>예: 총자산 1,000억 → 10억</span></div></div>
+    <div class="gc_w" style="background:var(--blbg);border-color:var(--bl)"><div class="gc" style="--p:50;--bl:var(--gn)"><b style="color:var(--gn)">→</b></div><div class="gt"><strong style="color:var(--gn)">둘 중 큰 금액 적용</strong><span>예: 20억 vs 10억 → 20억 적용</span></div></div>
+  </div>
+  <div class="cmp" style="flex:1">
+    <div class="cc" data-step style="border-top:4px solid var(--rd)">
+      <div class="ch" style="color:var(--rd)">위반 시 처벌</div>
+      <div class="ci"><div class="cd" style="background:var(--rd)"></div>임직원: <strong>3년 이하 징역 / 3천만원 이하 벌금</strong></div>
+      <div class="ci"><div class="cd" style="background:var(--or)"></div>대출 자체는 사법상 유효 (단속법규) → 취소 불가!</div>
+    </div>
+    <div class="cc" data-step>
+      <div class="ch">주의사항</div>
+      <div class="ci"><div class="cd"></div>차명 대출도 본인 한도에 포함!</div>
+      <div class="ci"><div class="cd"></div>최고한도 50억원 (행안부 승인)</div>
+    </div>
+  </div>
+</div></div></div>
+
+<!-- ════ S23 상환준비금 ════ -->
+<div class="slide" data-t="상환준비금 — 2025.6.25. 개정">
+<div class="canvas"><div class="float"><span></span><span></span></div><div class="stage" style="display:flex;flex-direction:column;gap:.6%">
+  <div class="slide-top"><span class="badge or">⚙️ CH.6 — 상환준비금 [2025.6.25. 개정 핵심!]</span><span class="sidx">23/33</span></div>
+  <div class="stitle"><span class="w" style="--i:0">상환준비금</span> <span class="w grad" style="--i:1">80%</span> <span class="w" style="--i:2">이상을 중앙회에 예치</span></div>
+  <div class="sh law" data-step>법 제28조 제5항: 전월 말일 현재 예탁금·적금 잔액의 10% 이상 보유 / 그 중 일정 비율 이상 중앙회 예치</div>
+  <div class="grid g3" style="flex:1">
+    <div class="nc" data-step style="background:var(--blbg);border:3px solid var(--bl)"><div class="num-big" id="pct1">10%</div><div class="nt_" style="font-size:clamp(18px,1.8vw,32px)">보유 기준 (법)</div><div class="nd" style="font-size:clamp(16px,1.45vw,26px)">예탁금·적금 잔액 기준</div></div>
+    <div class="nc" data-step style="background:var(--rdbg);border:3px solid var(--rd)"><div class="num-big" style="color:var(--rd)" id="pct2">80%</div><div class="nt_" style="font-size:clamp(18px,1.8vw,32px);color:var(--rd)">중앙회 예치 (개정)</div><div class="nd" style="font-size:clamp(16px,1.45vw,26px)">다음달 5일까지 예치</div></div>
+    <div class="nc" data-step style="background:#f8f8f8"><div class="num-big" style="color:var(--g40);text-decoration:line-through">50%</div><div class="nt_" style="font-size:clamp(18px,1.8vw,32px);color:var(--g40)">기존 (개정 전)</div><div class="nd" style="font-size:clamp(16px,1.45vw,26px);color:var(--rd)">→ 80%로 강화!</div></div>
+  </div>
+</div></div></div>
+
+<!-- ════ S24 여유자금 ════ -->
+<div class="slide" data-t="여유자금 운용 — 3가지 방법만">
+<div class="canvas"><div class="float"><span></span><span></span></div><div class="stage" style="display:flex;flex-direction:column;gap:.6%">
+  <div class="slide-top"><span class="badge or">⚙️ CH.6 — 시행령 제15조</span><span class="sidx">24/33</span></div>
+  <div class="stitle"><span class="w" style="--i:0">여유자금</span> <span class="w" style="--i:1">운용은</span> <span class="w grad" style="--i:2">3가지 방법만</span> <span class="w" style="--i:3">허용</span></div>
+  <div class="grid g3" style="flex:1">
+    <div class="nc" data-step style="border-top:5px solid var(--bl)"><div class="ni" style="font-size:clamp(36px,3.8vw,68px)">🏦</div><div class="nt_">① 중앙회 예탁</div><div class="nd" style="font-size:clamp(17px,1.5vw,27px)">가장 안전한 방법<br>상환준비금 외도 가능</div></div>
+    <div class="nc" data-step style="border-top:5px solid var(--gn)"><div class="ni" style="font-size:clamp(36px,3.8vw,68px)">🏛️</div><div class="nt_">② 금융기관 예탁·신탁</div><div class="nd" style="font-size:clamp(17px,1.5vw,27px)">은행·저축은행 등 정규 금융기관<br>특정·불특정금전신탁 포함</div></div>
+    <div class="nc" data-step style="border-top:5px solid var(--or)"><div class="ni" style="font-size:clamp(36px,3.8vw,68px)">📊</div><div class="nt_">③ 국채·지방채·유가증권</div><div class="nd" style="font-size:clamp(17px,1.5vw,27px)">국채·지방채 + 회장이 정하는 유가증권<br><strong style="color:var(--rd)">주식 직접 투자 불가!</strong></div></div>
+  </div>
+</div></div></div>
+
+<!-- ════ S25 CH.7 경영공시 ════ -->
+<div class="slide" data-t="CH.7 경영공시·외부감사">
+<div class="canvas"><div class="float"><span></span><span></span></div><div class="stage" style="display:flex;flex-direction:column;gap:.6%">
+  <div class="slide-top"><span class="badge" style="background:linear-gradient(135deg,#2563EB,#1D4ED8)">📌 CH.7 — 경영공시 + 외부감사</span><span class="sidx">25/33</span></div>
+  <div class="stitle"><span class="w" style="--i:0">결산일로부터</span> <span class="w grad" style="--i:1">3개월 이내</span> <span class="w" style="--i:2">공시 의무</span></div>
+  <div class="sh law" data-step>법 제75조: 결산일로부터 3개월 이내 — ① 재무제표 ② 손익계산서 ③ 자금운용표 ④ 경영지표 / 위반 시 3년 이하 징역</div>
+  <div class="grid g3" style="flex:1">
+    <div class="nc" data-step style="border-top:4px solid #2563EB"><div class="ni" style="font-size:clamp(32px,3.4vw,60px)">📋</div><div class="nt_">법 제76조 외부감사</div><div class="nd" style="font-size:clamp(17px,1.5vw,27px)">자산 500억 이상 금고<br>공인회계사 감사 의무<br>결과 총회 보고</div></div>
+    <div class="nc" data-step style="border-top:4px solid var(--gn)"><div class="ni" style="font-size:clamp(32px,3.4vw,60px)">💰</div><div class="nt_">이용고배당 명문화</div><div class="nd" style="font-size:clamp(17px,1.5vw,27px)">2025.1.7. 개정<br>사업이용 실적 비율 배당<br>시행: 2025.7.8.</div></div>
+    <div class="nc" data-step style="border-top:4px solid var(--bl)"><div class="ni" style="font-size:clamp(32px,3.4vw,60px)">📊</div><div class="nt_">적립금 규정</div><div class="nd" style="font-size:clamp(17px,1.5vw,27px)">법정적립금: 잉여금의 15% 이상<br>손실 보전 후에만 배당 가능!</div></div>
+  </div>
+</div></div></div>
+
+<!-- ════ S26 CH.8 뱅크런 ════ -->
+<div class="slide" data-t="★ CH.8 사례 — 600억 부실대출·뱅크런">
+<div class="canvas"><div class="float"><span></span><span></span></div><div class="stage" style="display:flex;flex-direction:column;gap:.6%">
+  <div class="slide-top"><span class="badge rd">★ CH.8 실제 사례 — 2023년 뱅크런</span><span class="sidx">26/33</span></div>
+  <div class="stitle"><span class="w" style="--i:0">600억</span> <span class="w" style="--i:1">부실대출</span> <span class="w" style="--i:2">→</span> <span class="w grad" style="--i:3">전국 뱅크런</span></div>
+  <div class="case-card" data-step>
+    <div class="case-label">남양주동부새마을금고 | 2023년 7월 | 전국 새마을금고 신뢰 위기</div>
+    <h1>부실대출 600억 공개 → 회원들 대규모 예금 인출</h1>
+    <div class="case-meta">2023.7.5. 발단 → 합병 결정 → 뱅크런 → 전국 확산</div>
+    <div class="case-table"><table>
+      <tr><th>발단</th><td>2023.7.5. 남양주동부새마을금고 600억원대 부실대출 적발</td></tr>
+      <tr><th>조치</th><td>행안부·중앙회: 화도새마을금고와 합병 결정 발표</td></tr>
+      <tr><th>뱅크런</th><td>합병 소식 공개 직후 → 회원들 대규모 예금 인출 발생</td></tr>
+      <tr><th>현황</th><td>전국 새마을금고 부동산 대출 56조원 / 연체율 9%로 급등</td></tr>
+    </table></div>
+  </div>
+  <div class="sh cas" data-step>💡 개별 금고의 부실이 전국 새마을금고 시스템 전체의 신뢰를 흔듭니다 — 건전한 여신심사가 금고의 존립을 결정합니다</div>
+</div></div></div>
+
+<!-- ════ S27 법적 대응·제도 개선 ════ -->
+<div class="slide" data-t="CH.8 — 법적 대응·제도 개선">
+<div class="canvas"><div class="float"><span></span><span></span></div><div class="stage" style="display:flex;flex-direction:column;gap:.6%">
+  <div class="slide-top"><span class="badge rd">★ CH.8 — 법적 대응 & 제도 개선</span><span class="sidx">27/33</span></div>
+  <div class="stitle"><span class="w" style="--i:0">이 사태가</span> <span class="w grad" style="--i:1">바꾼 제도들</span></div>
+  <div class="grid g2" style="flex:1">
+    <div class="nc" data-step style="border-top:4px solid var(--bl);text-align:left;padding:3.5% 4%"><div class="nt_" style="color:var(--bl)">🛡️ 예금자보호준비금</div><div class="nd" style="font-size:clamp(17px,1.5vw,27px);margin-top:.5em">중앙회가 운영 / 예탁금·적금 전액 보호<br>대위변제 한도: 1인당 5천만원<br>법 제72조~제72조의3</div></div>
+    <div class="nc" data-step style="border-top:4px solid var(--or);text-align:left;padding:3.5% 4%"><div class="nt_" style="color:var(--or)">⚡ 계약이전 결정</div><div class="nd" style="font-size:clamp(17px,1.5vw,27px);margin-top:.5em">행안부장관이 부실금고에<br>이사회·총회 결의 없이 계약이전 결정 가능!<br>법 제80조의2</div></div>
+    <div class="nc" data-step style="border-top:4px solid var(--gn);text-align:left;padding:3.5% 4%"><div class="nt_" style="color:var(--gn)">📈 긴급 차입 허용</div><div class="nd" style="font-size:clamp(17px,1.5vw,27px);margin-top:.5em">시행령 제14조 제3항 신설<br>(2024.10.8.) 긴급 차입한도 초과 허용</div></div>
+    <div class="nc" data-step style="background:var(--rdbg);border-top:4px solid var(--rd);text-align:left;padding:3.5% 4%"><div class="nt_" style="color:var(--rd)">🔒 상환준비금 강화</div><div class="nd" style="font-size:clamp(17px,1.5vw,27px);margin-top:.5em">시행령 제16조 개정 (2025.6.25.)<br>50% → 80%로 강화<br>금고감독위원회 신설 (2026.3.15.)</div></div>
+  </div>
+</div></div></div>
+
+<!-- ════ S28 CH.10 중앙회 ════ -->
+<div class="slide" data-t="CH.10 새마을금고중앙회">
+<div class="canvas"><div class="float"><span></span><span></span></div><div class="stage" style="display:flex;flex-direction:column;gap:.6%">
+  <div class="slide-top"><span class="badge" style="background:linear-gradient(135deg,#0891B2,#0284C7)">📌 CH.10 — 새마을금고중앙회</span><span class="sidx">28/33</span></div>
+  <div class="stitle"><span class="w" style="--i:0">중앙회</span> <span class="w" style="--i:1">=</span> <span class="w grad" style="--i:2">연합체 + 감독기관</span></div>
+  <div class="cmp" style="flex:1">
+    <div class="cc" data-step style="border-top:5px solid #0891B2">
+      <div class="ch" style="color:#0891B2">법 제54조 (설립) + 법 제56조 (회원)</div>
+      <div class="ci"><div class="cd" style="background:#0891B2"></div><strong>설립 요건</strong>: 30개 이상 금고가 발기인 / 행안부장관 인가 후 설립등기</div>
+      <div class="ci"><div class="cd" style="background:var(--rd)"></div><strong>강제 가입 원칙</strong>: 금고는 성립함으로써 당연하게 중앙회 회원이 된다 (임의 탈퇴 불가!)</div>
+      <div class="ci"><div class="cd" style="background:#0891B2"></div>1금고 1표 원칙</div>
+    </div>
+    <div class="cc" data-step style="border-top:5px solid var(--or)">
+      <div class="ch" style="color:var(--or)">법 제64조 개정 [2025.1.7. 시행 2026.3.15.]</div>
+      <div class="ci"><div class="cd" style="background:var(--or)"></div>이사 정수 확대: 21명 → <strong>최대 26명</strong></div>
+      <div class="ci"><div class="cd" style="background:var(--or)"></div>금고감독위원회 신설: <strong>5명</strong></div>
+      <div class="ci"><div class="cd" style="background:var(--or)"></div>여성이사 의무화: <strong>3명 이상</strong></div>
+      <div class="ci"><div class="cd" style="background:var(--or)"></div>이사장 직선제 명문화</div>
+    </div>
+  </div>
+</div></div></div>
+
+<!-- ════ S29 CH.9 감독체계 ════ -->
+<div class="slide" data-t="CH.9 지도·감독 체계">
+<div class="canvas"><div class="float"><span></span><span></span></div><div class="stage" style="display:flex;flex-direction:column;gap:.6%">
+  <div class="slide-top"><span class="badge gn">📌 CH.9 — 지도·감독 체계</span><span class="sidx">29/33</span></div>
+  <div class="stitle"><span class="w" style="--i:0">감독</span> <span class="w" style="--i:1">=</span> <span class="w grad" style="--i:2">행안부 + 시군구 + 중앙회</span></div>
+  <div class="pl" style="flex:1">
+    <div class="pr" data-step style="--pc:var(--rd);padding:2.5% 2%"><div class="pg">행정안전부</div><div class="pm">최상위 감독 / 경영지도·개선명령 / 적기시정조치 / 설립인가 취소</div></div>
+    <div class="pr" data-step style="--pc:var(--or);padding:2.5% 2%"><div class="pg">시·군·구청장</div><div class="pm">설립인가·취소 / 정관변경 인가 / 해산 감독</div></div>
+    <div class="pr" data-step style="--pc:var(--bl);padding:2.5% 2%"><div class="pg">새마을금고<br>중앙회</div><div class="pm">정기검사: 2년마다 1회 이상 / 수시검사 / 경영지도·개선 요구 / <strong>직접 제재처분 불가!</strong></div></div>
+  </div>
+  <div class="sh cas" data-step>⚠️ 경영개선명령 불이행 → <strong>5년 이하 징역</strong> (2025.1.7. 개정으로 처벌 강화)</div>
+</div></div></div>
+
+<!-- ════ S30 벌칙 체계 ════ -->
+<div class="slide" data-t="CH.9 벌칙 체계 — 법 제85조">
+<div class="canvas"><div class="float"><span></span><span></span></div><div class="stage" style="display:flex;flex-direction:column;gap:.6%">
+  <div class="slide-top"><span class="badge rd">⚠️ CH.9 — 벌칙 체계 (법 제85조)</span><span class="sidx">30/33</span></div>
+  <div class="stitle"><span class="w" style="--i:0">위반하면</span> <span class="w grad" style="--i:1">이렇게 됩니다</span></div>
+  <div class="pl" style="flex:1">
+    <div class="pr" data-step style="--pc:#E11900"><div class="pg">5년 이하<br>5천만 이하</div><div class="pm">사업목적 외 자금 사용·대출 / 재산 투기처분 / 경영개선명령 불이행 (2025.1.7. 신설)</div></div>
+    <div class="pr" data-step style="--pc:#F06400"><div class="pg">3년 이하<br>3천만 이하</div><div class="pm">무인가·거짓등기 / 총회·이사회 의결 없이 집행 / 동일인 대출한도 위반 / 상환준비금 위반 / 경영공시 위반</div></div>
+    <div class="pr" data-step style="--pc:#0052FF"><div class="pg">2년 이하<br>2천만 이하</div><div class="pm">선거 금품제공·기부행위 위반 → <strong>청주지법 2026.3.9. 실형 선고!</strong> / 임원 겸직 위반</div></div>
+    <div class="pr" data-step style="--pc:#66758F"><div class="pg">1년 이하<br>1천만 이하</div><div class="pm">정치관여 금지 위반 / 유사명칭 사용 / 검사 거부·방해·기피</div></div>
+  </div>
+  <div class="sh law" data-step>⚖️ 양벌규정 (법 제86조): 임직원이 위반하면 법인(금고)도 동일한 벌금형 부과!</div>
+</div></div></div>
+
+<!-- ════ S31 OX퀴즈 ════ -->
+<div class="slide" data-t="전체 핵심 OX 퀴즈">
+<div class="canvas"><div class="stage" style="display:flex;align-items:center;justify-content:center">
+  <div id="q-panel" class="quiz-card">
+    <div class="qkicker">📝 OX 퀴즈</div>
+    <div id="q-txt" style="font-size:clamp(36px,3.8vw,72px);line-height:1.07;margin:20px 0;letter-spacing:-.065em;font-weight:900;word-break:keep-all;color:var(--g90)">상환준비금 중 80% 이상을 다음달 5일까지 중앙회에 예치해야 한다. (2025.6.25. 개정 기준)</div>
+    <div class="quiz-opts">
+      <button class="qbtn" id="qo" onclick="doQ(1)">⭕</button>
+      <button class="qbtn" id="qx" onclick="doQ(0)">❌</button>
+    </div>
+    <div class="qhint" id="qhint">↑ 클릭하여 정답 확인</div>
+  </div>
+  <div id="a-panel" class="answer-card" style="display:none">
+    <div class="akicker" id="a-kicker">✅ 정답!</div>
+    <h1 id="a-result" style="font-size:clamp(64px,6.5vw,122px)">⭕</h1>
+    <p id="a-exp">기존 50%에서 80%로 강화.</p>
+    <div class="answer-ref" id="a-ref">시행령 제16조</div>
+    <div style="margin-top:18px"><button onclick="nextQ()" style="border:0;background:var(--bl);color:#fff;padding:12px 28px;border-radius:999px;font-size:clamp(20px,1.7vw,32px);font-weight:900;cursor:pointer">다음 문제 →</button></div>
+  </div>
+</div></div></div>
+
+<!-- ════ S32 핵심 숫자 ════ -->
+<div class="slide" data-t="핵심 숫자 총정리">
+<div class="canvas"><div class="float"><span></span><span></span></div><div class="stage" style="display:flex;flex-direction:column;gap:.5%">
+  <div class="slide-top"><span class="badge">🔢 핵심 숫자 총정리</span><span class="sidx">32/33</span></div>
+  <div class="stitle"><span class="w" style="--i:0">새마을금고법의</span> <span class="w grad" style="--i:1">핵심 숫자들</span></div>
+  <div class="grid g4" style="flex:1">
+    <div class="nc" data-step><div class="num-big" id="nn1">50명</div><div class="nd" style="font-size:clamp(16px,1.45vw,26px)">금고 설립 발기인 수</div></div>
+    <div class="nc" data-step><div class="num-big" id="nn2">30개</div><div class="nd" style="font-size:clamp(16px,1.45vw,26px)">중앙회 설립 발기 금고 수</div></div>
+    <div class="nc" data-step><div class="num-big" id="nn3">10%</div><div class="nd" style="font-size:clamp(16px,1.45vw,26px)">상환준비금 보유 기준</div></div>
+    <div class="nc" data-step style="background:var(--rdbg)"><div class="num-big" style="color:var(--rd)" id="nn4">80%</div><div class="nd" style="font-size:clamp(16px,1.45vw,26px)">중앙회 예치 비율 (개정)</div></div>
+    <div class="nc" data-step><div class="num-big" id="nn5">15%</div><div class="nd" style="font-size:clamp(16px,1.45vw,26px)">법정적립금 비율</div></div>
+    <div class="nc" data-step><div class="num-big" id="nn6">20%</div><div class="nd" style="font-size:clamp(16px,1.45vw,26px)">동일인 대출한도 (자기자본)</div></div>
+    <div class="nc" data-step style="background:var(--rdbg)"><div class="num-big" style="color:var(--rd)" id="nn7">5년</div><div class="nd" style="font-size:clamp(16px,1.45vw,26px)">최고 징역 (사업목적외)</div></div>
+    <div class="nc" data-step style="background:var(--rdbg)"><div class="num-big" style="color:var(--rd)" id="nn8">100명</div><div class="nd" style="font-size:clamp(16px,1.45vw,26px)">인가취소 기준 (1년 미만)</div></div>
+  </div>
+</div></div></div>
+
+<!-- ════ S33 전체 복습 ════ -->
+<div class="slide" data-t="전체 복습 — 챕터별 핵심 1줄 요약">
+<div class="canvas"><div class="float"><span></span><span></span></div><div class="stage" style="display:flex;flex-direction:column;gap:.5%">
+  <div class="slide-top"><span class="badge">📝 전체 복습</span><span class="sidx">33/33</span></div>
+  <div class="stitle"><span class="w" style="--i:0">챕터별</span> <span class="w grad" style="--i:1">핵심 1줄 요약</span></div>
+  <div class="pl" style="flex:1">
+    <div class="pr" data-step style="--pc:#0052FF"><div class="pg">CH.1</div><div class="pm">비영리 협동조합 / 1인 1표 / 정치관여 금지</div></div>
+    <div class="pr" data-step style="--pc:#7C3AED"><div class="pg">CH.2</div><div class="pm">헌법 &gt; 법률 &gt; 시행령 &gt; 자치법규 / 내부규정 위반 ≠ 형사처벌 (94도938)</div></div>
+    <div class="pr" data-step style="--pc:#00A878"><div class="pg">CH.3</div><div class="pm">인가주의 / 50명 발기 / 시행령 제4조 출자금 3단계</div></div>
+    <div class="pr" data-step style="--pc:#0891B2"><div class="pg">CH.4</div><div class="pm">가입자유 원칙 / 제명=총회의결 필수 / 비회원 1/3 한도</div></div>
+    <div class="pr" data-step style="--pc:#F06400"><div class="pg">CH.5</div><div class="pm">총회=최고 / 이사회위임불가 / 감사=매분기1회 / 선거금품=실형</div></div>
+    <div class="pr" data-step style="--pc:#E11900"><div class="pg">CH.6</div><div class="pm">제한적열거주의 / 동일인20% / 상환준비금80% / 여유자금3가지</div></div>
+    <div class="pr" data-step style="--pc:#2563EB"><div class="pg">CH.7</div><div class="pm">법정적립금 15% / 손실보전 후 배당 / 공시 3개월</div></div>
+    <div class="pr" data-step style="--pc:#7C3AED"><div class="pg">CH.8</div><div class="pm">합병=청산불요 / 100명 미만 1년=인가취소 / 계약이전=결의없이가능</div></div>
+    <div class="pr" data-step style="--pc:#00A878"><div class="pg">CH.9</div><div class="pm">5년/3년/2년/1년 벌칙 / 양벌규정 / 자수시 감경</div></div>
+    <div class="pr" data-step style="--pc:#0891B2"><div class="pg">CH.10</div><div class="pm">30개 금고 발기 / 당연가입 / 여성이사 3명 의무 / 직접징계 불가</div></div>
+  </div>
+</div></div></div>
+
+
+</div><!-- /deck -->
+
+<!-- ★ 모바일 하단 네비 ★ -->
+<div id="nav-bar">
+  <button class="nav-btn" id="prev-btn" onclick="backStep()" disabled>‹</button>
+
+  <div id="slide-dots"></div>
+
+  <div class="nav-center">
+    <div id="step-bar"></div>
+    <div id="slide-num">1<span>/33</span></div>
+    <div id="slide-title">새마을금고법+시행령 통합 강의</div>
+  </div>
+
+<button id="blackout-btn" onclick="toggleBlack()">⬛</button>
+  <button id="fs-btn" onclick="toggleFS()">⛶</button>
+  <button class="nav-btn" id="next-btn" onclick="advanceStep()">›</button>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ══ 슬라이드 초기화 ══ */
+const SLIDES = document.querySelectorAll('#deck > .slide');
+const TOTAL  = SLIDES.length;
+let CUR      = 0;
+let BUSY     = false;
+let SPOT_ON  = true;
+
+/* step 관리 */
+const STEPS = Array.from(SLIDES).map(sl => Array.from(sl.querySelectorAll('[data-step]')));
+const STEPI = new Array(TOTAL).fill(0);
+
+/* OX 퀴즈 */
+const QS=[
+  {q:'상환준비금 중 80% 이상을 다음달 5일까지 중앙회에 예치해야 한다. (2025.6.25. 개정 기준)',ans:1,exp:'기존 50%에서 80%로 강화. 2023년 뱅크런 이후 유동성 대응력 강화.',ref:'시행령 제16조'},
+  {q:'동일인 대출한도를 위반한 대출은 사법상 무효이다.',ans:0,exp:'대출 자체는 사법상 유효. 위반한 임직원만 3년 이하 징역.',ref:'법 제29조 (단속법규)'},
+  {q:'합병할 때 소멸 금고는 반드시 청산 절차를 거쳐야 한다.',ans:0,exp:'소멸 금고의 권리·의무는 존속 금고에 포괄 승계 → 청산 절차 불필요.',ref:'법 제39조'},
+  {q:'새마을금고가 설립되면 중앙회 가입은 선택사항이다.',ans:0,exp:'금고는 성립함으로써 당연하게 중앙회의 회원이 됩니다. (강제 가입)',ref:'법 제56조 제1항'},
+  {q:'임직원이 새마을금고법을 위반하면 그 임직원만 처벌받고 법인은 처벌받지 않는다.',ans:0,exp:'양벌규정으로 법인(금고)도 동일한 벌금형 부과.',ref:'법 제86조'},
+];
+let QI=0;
+
+window.doQ=function(sel){
+  const q=QS[QI];
+  document.getElementById('q-panel').style.display='none';
+  const ap=document.getElementById('a-panel'); ap.style.display='block';
+  const ok=sel===q.ans;
+  const ki=document.getElementById('a-kicker');
+  ki.textContent=ok?'✅ 정답!':'❌ 오답!';
+  ki.style.background=ok?'var(--gn)':'var(--rd)';
+  document.getElementById('a-result').textContent=q.ans===1?'⭕':'❌';
+  document.getElementById('a-result').style.color=q.ans===1?'var(--gn)':'var(--rd)';
+  document.getElementById('a-exp').textContent=q.exp;
+  document.getElementById('a-ref').textContent=q.ref;
+  if(ok) confetti();
+};
+window.nextQ=function(){
+  QI=(QI+1)%QS.length;
+  document.getElementById('q-txt').textContent=QS[QI].q;
+  document.getElementById('q-panel').style.display='block';
+  document.getElementById('a-panel').style.display='none';
+};
+
+/* ══ 슬라이드 도트 생성 ══ */
+const dotsEl=document.getElementById('slide-dots');
+SLIDES.forEach((_,i)=>{
+  const d=document.createElement('div');
+  d.className='sdot2'+(i===0?' active':'');
+  d.onclick=()=>goto(i);
+  dotsEl.appendChild(d);
+});
+
+/* ══ UI 업데이트 ══ */
+function updateUI(){
+  const n=CUR+1, steps=STEPS[CUR], si=STEPI[CUR];
+  /* 번호 */
+  document.getElementById('slide-num').innerHTML=`${n}<span>/${TOTAL}</span>`;
+  /* 제목 */
+  document.getElementById('slide-title').textContent=SLIDES[CUR].dataset.t||'';
+  /* 진행바 */
+  document.getElementById('progress').style.width=`${(n/TOTAL)*100}%`;
+  /* 버튼 */
+  document.getElementById('prev-btn').disabled=(CUR===0 && si===0);
+  document.getElementById('next-btn').disabled=(CUR===TOTAL-1 && si>=steps.length);
+  /* 도트 */
+  document.querySelectorAll('.sdot2').forEach((d,i)=>d.classList.toggle('active',i===CUR));
+  /* 스텝 인디케이터 */
+  const sb=document.getElementById('step-bar'); sb.innerHTML='';
+  const st=steps.length;
+  if(st>0){
+    for(let i=0;i<Math.min(st,10);i++){
+      const sd=document.createElement('div');
+      sd.className='sdot'+(i<si?' done':i===si?' cur':'');
+      sb.appendChild(sd);
+    }
+  }
+  /* 도트 스크롤 */
+  const activeDot=dotsEl.querySelector('.sdot2.active');
+  if(activeDot) activeDot.scrollIntoView({inline:'center',behavior:'smooth'});
+}
+
+/* ══ 단계별 이동 ══ */
+window.advanceStep=function(){
+  if(BUSY) return;
+  const steps=STEPS[CUR], si=STEPI[CUR];
+  if(si < steps.length){
+    steps[si].classList.add('shown');
+    STEPI[CUR]++;
+    updateUI();
+    /* 진동 피드백 (모바일) */
+    navigator.vibrate && navigator.vibrate(8);
+  } else {
+    if(CUR < TOTAL-1) goto(CUR+1);
+  }
+};
+
+window.backStep=function(){
+  if(BUSY) return;
+  const si=STEPI[CUR];
+  if(si > 0){
+    STEPI[CUR]--;
+    STEPS[CUR][STEPI[CUR]].classList.remove('shown');
+    updateUI();
+    navigator.vibrate && navigator.vibrate(8);
+  } else {
+    if(CUR > 0) goto(CUR-1);
+  }
+};
+
+function goto(n){
+  if(BUSY || n<0 || n>=TOTAL || n===CUR) return;
+  BUSY=true;
+  const cs=SLIDES[CUR], ns=SLIDES[n];
+  const dir=n>CUR?1:-1;
+
+  cs.style.animation=`sOut .35s cubic-bezier(.4,0,.6,1) both`;
+  setTimeout(()=>{
+    cs.style.animation='';
+    cs.classList.remove('active');
+    SLIDES[CUR].querySelectorAll('[data-step]').forEach(el=>el.classList.remove('shown'));
+
+    ns.classList.add('active');
+    CUR=n;
+    updateUI();
+    onEnter(CUR, ns);
+    setTimeout(()=>{ BUSY=false; }, 450);
+  }, 330);
+}
+
+/* ══ 진입 효과 ══ */
+function onEnter(idx, sl){
+  sl.querySelectorAll('.gc').forEach(gc=>{
+    const p=parseInt(gc.style.getPropertyValue('--p'))||0;
+    gc.style.setProperty('--p',0);
+    requestAnimationFrame(()=>{ setTimeout(()=>gc.style.setProperty('--p',p), 100); });
+  });
+}
+
+/* ══ 리플 ══ */
+document.addEventListener('click', e=>{
+  const c=e.target.closest('.nc,.nav-btn,.qbtn,.fs,.cc');
+  if(!c) return;
+  const rp=document.createElement('div'); rp.className='ripple';
+  const d=Math.max(c.clientWidth,c.clientHeight);
+  const rc=c.getBoundingClientRect();
+  rp.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-rc.left-d/2}px;top:${e.clientY-rc.top-d/2}px`;
+  c.style.position='relative'; c.style.overflow='hidden';
+  c.appendChild(rp); setTimeout(()=>rp.remove(),600);
+});
+
+/* ══ 컨페티 ══ */
+function confetti(){
+  const cols=['#0052FF','#00A3FF','#00A878','#FFB800','#F472B6'];
+  for(let i=0;i<18;i++){
+    const d=document.createElement('div'); d.className='cf';
+    const w=window.innerWidth, dx=(Math.random()-.5)*300, dy=-(150+Math.random()*250);
+    d.style.cssText=`left:${40+Math.random()*20}%;top:45%;width:8px;height:12px;background:${cols[i%5]};border-radius:${Math.random()>.5?'50%':'2px'};--dx:${dx}px;--dy:${dy}px;animation-delay:${i*28}ms`;
+    document.body.appendChild(d); setTimeout(()=>d.remove(),1300);
+  }
+}
+
+/* ══ 블랙아웃 ══ */
+window.toggleBlack=function(){
+  document.getElementById('blackout').classList.toggle('on');
+};
+
+/* ══ 전체화면 ══ */
+window.toggleFS=function(){
+  if(document.fullscreenElement || document.webkitFullscreenElement){
+    (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+  } else {
+    const el=document.documentElement;
+    (el.requestFullscreen||el.webkitRequestFullscreen||el.mozRequestFullScreen).call(el);
+  }
+};
+
+/* ══ 스포트라이트 (마우스 있는 환경) ══ */
+const spotEl=document.getElementById('spot');
+document.addEventListener('mousemove', e=>{
+  spotEl.style.setProperty('--mx', e.clientX+'px');
+  spotEl.style.setProperty('--my', e.clientY+'px');
+});
+
+/* ══ ★ 로지텍 스포트라이트 완전 호환 키 매핑 ★ ══
+   Forward 버튼 → PageDown → advanceStep
+   Back    버튼 → PageUp   → backStep
+   커서 버튼   → 마우스 이동 (hover 자동)
+   하이라이트/확대/레이저 → OS 레벨 (자동 호환) */
+document.addEventListener('keydown', e=>{
+  const bo=document.getElementById('blackout');
+  if(bo.classList.contains('on') && e.key!=='b' && e.key!=='B'){ toggleBlack(); return; }
+  switch(e.key){
+    case 'PageDown': case 'ArrowRight': case 'ArrowDown': case ' ': case 'Enter':
+      e.preventDefault(); advanceStep(); break;
+    case 'PageUp': case 'ArrowLeft': case 'ArrowUp': case 'Backspace':
+      e.preventDefault(); backStep(); break;
+    case 'Home': e.preventDefault(); goto(0); break;
+    case 'End':  e.preventDefault(); goto(TOTAL-1); break;
+    case 'b': case 'B': e.preventDefault(); toggleBlack(); break;
+    case 'f': case 'F': e.preventDefault(); toggleFS(); break;
+  }
+});
+
+/* ══ 터치 스와이프 (가로/세로 모두) ══ */
+let tx=0, ty=0, ttime=0;
+document.addEventListener('touchstart', e=>{
+  /* 버튼 터치는 제외 */
+  if(e.target.closest('#nav-bar,.qbtn,button')) return;
+  tx=e.touches[0].clientX;
+  ty=e.touches[0].clientY;
+  ttime=Date.now();
+},{passive:true});
+
+document.addEventListener('touchend', e=>{
+  if(e.target.closest('#nav-bar,.qbtn,button')) return;
+  const dx=tx-e.changedTouches[0].clientX;
+  const dy=ty-e.changedTouches[0].clientY;
+  const dt=Date.now()-ttime;
+  /* 스와이프: 가로 이동이 세로보다 크고, 속도가 충분할 때 */
+  if(Math.abs(dx)>Math.abs(dy)*1.2 && Math.abs(dx)>36 && dt<400){
+    dx>0 ? advanceStep() : backStep();
+  }
+  /* 세로 스와이프는 무시 (스크롤 방지) */
+},{passive:true});
+
+/* ══ 화면 방향 변경 대응 ══ */
+window.addEventListener('orientationchange', ()=>{
+  setTimeout(()=>{
+    /* 방향 변경 후 레이아웃 재계산 */
+    window.scrollTo(0,0);
+  }, 300);
+});
+
+/* ══ 초기화 ══ */
+SLIDES[0].classList.add('active');
+updateUI();
+onEnter(0, SLIDES[0]);
+
+/* ══ 힌트 토스트 ══ */
+const hint=document.createElement('div');
+hint.style.cssText=[
+  'position:fixed','bottom:calc(var(--nav-h) + var(--safe-b) + 10px)',
+  'left:50%','transform:translateX(-50%)',
+  'background:rgba(0,82,255,.88)','color:#fff',
+  'padding:8px 18px','border-radius:999px',
+  'font-size:clamp(11px,1.3vw,15px)','font-weight:700',
+  'font-family:inherit','z-index:9900',
+  'white-space:nowrap','pointer-events:none',
+  'animation:fadeHint 5s ease forwards'
+].join(';');
+hint.textContent='← 스와이프 또는 버튼으로 다음 단계 | B: 블랙아웃';
+document.body.appendChild(hint);
+const ks=document.createElement('style');
+ks.textContent=[
+  '@keyframes fadeHint{0%{opacity:0}15%{opacity:1}78%{opacity:1}100%{opacity:0}}',
+  '@keyframes ptcUp{0%{transform:translateY(0) scale(1) rotate(0);opacity:.65}100%{transform:translateY(-105vh) scale(.4) rotate(360deg);opacity:0}}'
+].join('');
+document.head.appendChild(ks);
+setTimeout(()=>hint.remove(), 5500);
+
+})();
+</script>
+</body>
+</html>
