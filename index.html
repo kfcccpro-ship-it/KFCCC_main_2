@@ -48,6 +48,10 @@ body{
   bottom:calc(var(--nav-h) + var(--safe-b));
   display:flex;align-items:center;justify-content:center;
   overflow:hidden;
+  /* 실제 뷰포트 높이 사용 (JS의 setVVH가 업데이트) */
+  height:calc(var(--vvh,100svh) - var(--nav-h));
+  top:0;
+  bottom:auto;
 }
 .slide{
   display:none;position:absolute;inset:0;
@@ -59,10 +63,12 @@ body{
 /* ══════ 16:9 캔버스 — 모든 화면 대응 ══════ */
 .canvas{
   position:relative;
-  /* 가로/세로 모두 뷰포트에 맞게 자동 조정 */
-  width:min(100%,calc((100vh - var(--nav-h) - var(--safe-t) - var(--safe-b)) / 9 * 16));
-  height:min(calc(100vh - var(--nav-h) - var(--safe-t) - var(--safe-b)),calc(100% / 16 * 9));
+  /* ★ iOS Safari 100vh 버그 대응 ★
+     --vvh = JS window.innerHeight로 계산한 실제 높이
+     100svh = Small Viewport Height (최신 브라우저용 fallback) */
   aspect-ratio:16/9;
+  width:min(100%, calc((var(--vvh,100svh) - var(--nav-h)) * 16 / 9));
+  max-height:calc(var(--vvh,100svh) - var(--nav-h));
   overflow:hidden;
   background:
     radial-gradient(circle at var(--sx,82%) var(--sy,14%),rgba(0,82,255,.14),transparent 26%),
@@ -278,8 +284,12 @@ tr:nth-child(even) td{background:var(--g10)}
 #nav-bar{
   position:fixed;
   bottom:0;left:0;right:0;
+  /* iOS Safari: safe-area로 홈 인디케이터 회피 */
   height:calc(var(--nav-h) + var(--safe-b));
-  padding-bottom:var(--safe-b);
+  padding-bottom:max(var(--safe-b), env(safe-area-inset-bottom, 0px));
+  /* 가로 모드에서 좌우 safe-area 추가 */
+  padding-left:max(12px, env(safe-area-inset-left, 12px));
+  padding-right:max(12px, env(safe-area-inset-right, 12px));
   background:rgba(5,14,38,.96);
   backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
   border-top:1px solid rgba(255,255,255,.1);
@@ -369,9 +379,11 @@ tr:nth-child(even) td{background:var(--g10)}
 @media(hover:hover){#spot{display:block}}
 .spot-off #spot{display:none!important}
 
-/* ══════ 가로 모드(landscape) 미세 조정 ══════ */
+/* ══════ 가로 모드(landscape) — iOS 완전 대응 ══════ */
 @media(orientation:landscape) and (max-height:600px){
-  :root{--nav-h:48px}
+  :root{
+    --nav-h:44px;  /* 가로 모드에서 네비 더 얇게 */
+  }
   .canvas{border-radius:2px}
   /* 작은 화면에서 패딩 줄임 */
   .stage{padding:clamp(5px,1.5vh,16px) clamp(8px,2.5vw,32px) clamp(5px,1.4vh,14px)}
@@ -397,6 +409,27 @@ tr:nth-child(even) td{background:var(--g10)}
   #slide-num{font-size:clamp(17px,2.6vw,26px)}
   #slide-title{font-size:clamp(8px,0.95vw,12px)}
   .nav-btn{width:40px;height:40px;font-size:18px}
+
+  /* ★ 가로 모드 캔버스 꽉 채우기 ★ */
+  .canvas{
+    /* 높이 기준으로 꽉 채움 */
+    height:calc(var(--vvh,100svh) - 44px) !important;
+    width:auto !important;
+    max-width:100% !important;
+    max-height:calc(var(--vvh,100svh) - 44px) !important;
+  }
+  #deck{
+    height:calc(var(--vvh,100svh) - 44px) !important;
+    align-items:center;
+  }
+  /* 가로모드 네비바 더 얇게 */
+  #nav-bar{
+    height:44px !important;
+    padding-top:0 !important;
+  }
+  #nav-bar *{
+    transform:scale(.9);
+  }
 }
 
 /* ══════ 세로 모드 작은 폰 ══════ */
@@ -414,6 +447,19 @@ tr:nth-child(even) td{background:var(--g10)}
 #blackout.on{display:flex}
 #blackout p{color:rgba(255,255,255,.25);font-size:clamp(14px,3vw,22px);font-family:inherit;text-align:center}
 #blackout .tap-hint{font-size:clamp(28px,6vw,44px)}
+
+/* ══ JS 감지 기반 landscape 클래스 (미디어쿼리 보완) ══ */
+html.landscape .canvas{
+  height:calc(var(--vvh,100svh) - 44px) !important;
+  width:auto !important;
+  max-width:100vw !important;
+}
+html.landscape #deck{
+  height:calc(var(--vvh,100svh) - 44px) !important;
+}
+html.landscape #nav-bar{
+  height:44px !important;
+}
 </style>
 </head>
 <body>
@@ -1003,6 +1049,35 @@ tr:nth-child(even) td{background:var(--g10)}
 <script>
 (function(){
 'use strict';
+
+
+/* ══ ★ iOS Safari 100vh 버그 수정 ★ ══
+   100vh = 브라우저 UI 포함 높이 → 실제보다 큼
+   window.innerHeight = 실제 렌더링 높이 사용 */
+function setVVH(){
+  /* visualViewport가 있으면 더 정확한 값 사용 (iOS 키보드 등 대응) */
+  const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  const w = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+  const root = document.documentElement;
+  root.style.setProperty('--vvh', h + 'px');
+  root.style.setProperty('--vvw', w + 'px');
+  /* 가로모드 여부 감지 */
+  const isLandscape = w > h;
+  root.classList.toggle('landscape', isLandscape);
+  root.classList.toggle('portrait', !isLandscape);
+}
+setVVH();
+window.addEventListener('resize', setVVH);
+window.addEventListener('orientationchange', () => {
+  // iOS: 방향 전환 후 300ms 대기 필요
+  setTimeout(setVVH, 50);
+  setTimeout(setVVH, 150);
+  setTimeout(setVVH, 350);
+});
+/* iOS fullscreen 변화 감지 */
+if('visualViewport' in window){
+  window.visualViewport.addEventListener('resize', setVVH);
+}
 
 /* ══ 슬라이드 초기화 ══ */
 const SLIDES = document.querySelectorAll('#deck > .slide');
